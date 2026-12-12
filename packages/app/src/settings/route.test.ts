@@ -34,12 +34,8 @@ describe("settings route", () => {
 
   test("opens links to a server's old settings page on the flat pages with that server selected", () => {
     expect(parseSettingsView("?server=wsl%3ADebian")).toEqual({ type: "root", tab: "servers", server: "wsl:Debian" })
-    expect(parseSettingsView("?server=wsl%3ADebian&tab=providers")).toEqual({
-      type: "root",
-      tab: "providers",
-      server: "wsl:Debian",
-      subtab: undefined,
-    })
+    // The providers page is gone; its old links land on the default page.
+    expect(parseSettingsView("?server=wsl%3ADebian&tab=providers")).toMatchObject({ type: "root", tab: "general" })
   })
 
   test("opens links to the desktop's old Plugins page on the Plugins tab of Extensions", () => {

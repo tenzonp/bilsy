@@ -16,28 +16,7 @@ const goIntegration = {
   connections: [{ type: "credential" as const, id: "cred_go", method: "oauth" as const, label: "Personal" }],
 }
 
-const goUsage = (percents: [number, number, number], limited = false): UsageLimitsInfo => {
-  const now = Date.now()
-
-  const window = (percent: number, hours: number) => ({
-    percent,
-    limited: limited && percent >= 100,
-    resetsAt: now + hours * 3_600_000,
-  })
-
-  return {
-    workspace: { id: "wrk_lab", name: "Personal", usageURL: "https://opencode.ai/workspace/wrk_lab/usage" },
-    go: { rolling: window(percents[0], 2), weekly: window(percents[1], 96), monthly: window(percents[2], 432) },
-    budgets: [],
-  }
-}
-
-function SettingsLab(props: {
-  tab: SettingsRootTab
-  subtab?: string
-  locked?: boolean
-  usage?: UsageLimitsInfo
-}) {
+function SettingsLab(props: { tab: SettingsRootTab; subtab?: string; locked?: boolean; usage?: UsageLimitsInfo }) {
   const history = createMemoryHistory()
 
   const query = new URLSearchParams({ tab: props.tab })
@@ -91,10 +70,6 @@ export const Preferences = {
   render: () => <SettingsLab tab="general" />,
 }
 
-export const Providers = {
-  render: () => <SettingsLab tab="providers" />,
-}
-
 export const Models = {
   render: () => <SettingsLab tab="models" />,
 }
@@ -107,18 +82,4 @@ export const Plugins = {
   render: () => <SettingsLab tab="extensions" subtab="plugins" />,
 }
 
-export const UnavailableServer = { render: () => <SettingsLab tab="providers" locked /> }
-
-/** The Go allowance on the connected OpenCode Go row. */
-export const ProvidersGoUsage = {
-  render: () => <SettingsLab tab="providers" usage={goUsage([35, 62, 41])} />,
-}
-
-export const ProvidersGoLimited = {
-  render: () => <SettingsLab tab="providers" usage={goUsage([100, 78, 52], true)} />,
-}
-
-/** A Go connection whose workspace reports no allowance leaves the row unchanged. */
-export const ProvidersGoNoAllowance = {
-  render: () => <SettingsLab tab="providers" usage={{ ...goUsage([35, 62, 41]), go: undefined }} />,
-}
+export const UnavailableServer = { render: () => <SettingsLab tab="models" locked /> }

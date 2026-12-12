@@ -12,10 +12,7 @@ import { LocationProvider } from "@/workspaces/location"
 import { SettingsGeneral } from "./general/general"
 import { SettingsProfile } from "./profile/profile"
 import { SettingsAppearance } from "./appearance/appearance"
-import { experimentalSettingsAvailable, SettingsExperimental } from "./experimental/experimental"
-import { SettingsKeybinds } from "./keybinds/keybinds"
 import { SettingsNotifications } from "./notifications/notifications"
-import { SettingsProviders } from "./providers/providers"
 import { SettingsModels } from "./models/models"
 import { SettingsRoles } from "./roles/roles"
 import { SettingsSecrets } from "./secrets/secrets"
@@ -28,7 +25,6 @@ import { SettingsWorkspaces } from "./workspaces/workspaces"
 import { useWorkspacesPrefetch } from "./workspaces/queries"
 import { SettingsProjects } from "./workspaces/projects"
 import { SettingsExtensions } from "./providers/extensions"
-import { SettingsAbout } from "./about/about"
 import { SettingsServerDataScope } from "./server-scope"
 import { SettingsNavigation, SettingsPanel, type SettingsNavGroup } from "./navigation"
 import { SettingsProjectGeneral } from "./workspaces/project"
@@ -46,11 +42,9 @@ const rootClientTabs = [
   { value: "general", icon: pageIcons.general, label: "settings.tab.preferences" },
   { value: "appearance", icon: pageIcons.appearance, label: "settings.general.section.appearance" },
   { value: "notifications", icon: pageIcons.notifications, label: "settings.tab.notifications" },
-  { value: "shortcuts", icon: pageIcons.shortcuts, label: "settings.tab.shortcuts" },
 ] as const
 
 const serverTabs = [
-  { value: "providers", icon: pageIcons.providers, label: "settings.providers.title" },
   { value: "models", icon: pageIcons.models, label: "settings.models.title" },
   { value: "roles", icon: pageIcons.roles, label: "settings.roles.title" },
   { value: "secrets", icon: pageIcons.secrets, label: "settings.tab.secrets" },
@@ -61,7 +55,6 @@ const serverTabs = [
 
 // The heading of each per-server page, which its unreachable state keeps.
 const serverPages = {
-  providers: { title: "settings.providers.title", description: "settings.providers.description" },
   models: { title: "settings.models.title", description: "settings.models.description" },
   roles: { title: "settings.roles.title", description: "settings.roles.description" },
   secrets: { title: "settings.secrets.title", description: "settings.secrets.description" },
@@ -69,12 +62,6 @@ const serverPages = {
   projects: { title: "settings.projects.title", description: "settings.projects.description" },
   workspaces: { title: "settings.tab.workspaces", description: "settings.workspaces.description" },
 } as const
-
-const experimentalTab = [
-  { value: "experimental", icon: pageIcons.experimental, label: "settings.tab.experimental" },
-] as const
-
-const aboutTab = [{ value: "about", icon: pageIcons.about, label: "settings.tab.about" }] as const
 
 const nestedProjectTabs = [
   { value: "general", icon: pageIcons.projects, label: "settings.general.section.general" },
@@ -206,8 +193,6 @@ function RootSettings() {
 
     if (view.type !== "root") return
 
-    if (view.tab === "experimental" && !experimentalSettingsAvailable) surface.open("general")
-
     if (view.tab === "roles" && !settings.general.modelRoles()) surface.open("models")
 
     // Wait for the server's flags, so a cold link to Secrets does not bounce while they load.
@@ -252,13 +237,7 @@ function RootSettings() {
       },
       { items: pluginTabs((page) => !page.group && page.id !== "pairing") },
       {
-        items: [
-          ...pluginTabs((page) => page.group === "about"),
-          ...(experimentalSettingsAvailable
-            ? experimentalTab.map((item) => ({ ...item, label: language.t(item.label) }))
-            : []),
-          ...aboutTab.map((item) => ({ ...item, label: language.t(item.label) })),
-        ],
+        items: [...pluginTabs((page) => page.group === "about")],
       },
     ].filter((group) => group.items.length > 0),
   )
@@ -289,16 +268,7 @@ function RootSettings() {
       <SettingsPanel value="notifications">
         <SettingsNotifications />
       </SettingsPanel>
-      <SettingsPanel value="shortcuts">
-        <SettingsKeybinds active={surface.view().tab === "shortcuts"} />
-      </SettingsPanel>
       <PluginSettingsPages />
-      <SettingsPanel value="experimental">
-        <SettingsExperimental />
-      </SettingsPanel>
-      <SettingsPanel value="about" class="settings-about">
-        <SettingsAbout active={surface.view().tab === "about"} />
-      </SettingsPanel>
       <Show
         when={reachable()}
         keyed
@@ -325,16 +295,6 @@ function RootSettings() {
       >
         {(server) => (
           <SettingsServerDataScope server={server}>
-            <SettingsPanel value="providers">
-              <SettingsProviders
-                directory={undefined}
-                headerAction={<SettingsServerSwitcher />}
-                onSelectProvider={(providerID) => {
-                  setState("modelProvider", providerID)
-                  surface.select("models")
-                }}
-              />
-            </SettingsPanel>
             <SettingsPanel value="models">
               <SettingsModels
                 active={surface.view().tab === "models"}

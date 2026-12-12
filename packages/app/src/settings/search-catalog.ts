@@ -25,9 +25,6 @@ export const clientSettings: Entry<SettingsRootTab>[] = [
   },
   { tab: "appearance", label: "settings.general.section.appearance" },
   { tab: "notifications", label: "settings.tab.notifications" },
-  { tab: "shortcuts", label: "settings.shortcuts.title", keywords: "keybind keyboard hotkey" },
-  { tab: "about", label: "settings.tab.about", keywords: "version license credits" },
-  { tab: "experimental", label: "settings.tab.experimental", keywords: "experiments preview beta" },
   { tab: "general", label: "settings.general.row.language.title", target: "settings-language" },
   {
     tab: "general",
@@ -147,40 +144,12 @@ export const clientSettings: Entry<SettingsRootTab>[] = [
     target: "settings-show-custom-agents",
     section: "settings.general.section.general",
   },
-  {
-    tab: "experimental",
-    label: "settings.experimental.row.modelPresets.title",
-    target: "settings-model-presets",
-    description: "settings.experimental.row.modelPresets.description",
-    keywords: "model picker selector presets effort variant speed fast provider loadout",
-  },
-  {
-    tab: "experimental",
-    label: "settings.experimental.row.newTimeline.title",
-    target: "settings-new-timeline",
-    description: "settings.experimental.row.newTimeline.description",
-    keywords: "new timeline redesign activity explored edited ran grouping status",
-  },
-  {
-    tab: "experimental",
-    label: "settings.experimental.row.newCodeModeTimeline.title",
-    target: "settings-new-code-mode-timeline",
-    description: "settings.experimental.row.newCodeModeTimeline.description",
-    keywords: "new code mode timeline flatten execute scripts tools",
-  },
   // Matches newNavigationAvailable in settings/model.tsx (local and dev builds, and any dev server); that module is
   // too heavy to import here.
   ...(import.meta.env?.VITE_OPENCODE_CHANNEL === "local" ||
   import.meta.env?.VITE_OPENCODE_CHANNEL === "dev" ||
   import.meta.env?.DEV
     ? [
-        {
-          tab: "experimental",
-          label: "navigation.experiment.title",
-          target: "settings-new-navigation",
-          description: "navigation.experiment.description",
-          keywords: "new navigation sidebar sessions list tabs inbox group status",
-        } satisfies Entry<SettingsRootTab>,
         // New navigation's Sidebar section in General, rendered while the experiment is on.
         {
           tab: "general",
@@ -223,49 +192,6 @@ export const clientSettings: Entry<SettingsRootTab>[] = [
         } satisfies Entry<SettingsRootTab>,
       ]
     : []),
-  {
-    tab: "experimental",
-    label: "settings.experimental.row.transcriptMedia.title",
-    target: "settings-transcript-media",
-    description: "settings.experimental.row.transcriptMedia.description",
-    keywords: "media images video audio gallery screenshots timeline transcript",
-  },
-  {
-    tab: "experimental",
-    label: "settings.experimental.row.questionComposer.title",
-    target: "settings-question-composer",
-    description: "settings.experimental.row.questionComposer.description",
-    keywords: "question answers keyboard dock composer custom answer",
-  },
-  {
-    tab: "experimental",
-    label: "settings.experimental.row.mcpApps.title",
-    target: "settings-mcp-apps",
-    description: "settings.experimental.row.mcpApps.description",
-    keywords: "mcp apps interactive views ui tools widgets",
-    available: "desktop",
-  },
-  {
-    tab: "experimental",
-    label: "settings.experimental.row.modelRoles.title",
-    target: "settings-model-roles",
-    description: "settings.experimental.row.modelRoles.description",
-    keywords: "roles subagents general explore title model overrides",
-  },
-  {
-    tab: "experimental",
-    label: "settings.experimental.row.tabGroups.title",
-    target: "settings-tab-groups",
-    description: "settings.experimental.row.tabGroups.description",
-    keywords: "tab groups server project colors drag organize search sessions",
-  },
-  {
-    tab: "experimental",
-    label: "settings.experimental.row.sidebarOrganize.title",
-    target: "settings-sidebar-organize",
-    description: "settings.experimental.row.sidebarOrganize.description",
-    keywords: "vertical side tabs projects recents organize sidebar",
-  },
   {
     tab: "appearance",
     label: "settings.general.row.colorScheme.title",
@@ -382,7 +308,6 @@ export const clientSettings: Entry<SettingsRootTab>[] = [
 export const serverSettings: Entry<SettingsServerTab | "servers">[] = [
   { tab: "projects", label: "settings.tab.projects" },
   { tab: "workspaces", label: "settings.tab.workspaces", keywords: "workspaces disk usage cleanup delete" },
-  { tab: "providers", label: "settings.providers.title", keywords: "connect api key credentials" },
   { tab: "models", label: "settings.models.title", keywords: "model picker visibility" },
   {
     tab: "models",

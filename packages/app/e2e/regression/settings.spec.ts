@@ -65,18 +65,15 @@ test("settings has its own route and returns through app history", async ({ page
   const home = page.getByRole("button", { name: "Home", exact: true })
   await expect(page).toHaveURL("/settings")
   await expect(settings.getByRole("tab")).toHaveText([
+    "Profile",
     "Preferences",
     "Appearance",
     "Notifications",
-    "Shortcuts",
-    "Providers",
     "Models",
     "Extensions",
     "Projects",
     "Worktrees",
     "Server",
-    "Experimental",
-    "About",
   ])
   await expect(settings.getByRole("tab", { name: "Preferences", exact: true })).toHaveAttribute("aria-selected", "true")
   await expect(home).toHaveAttribute("aria-pressed", "false")
@@ -467,13 +464,13 @@ test("another server's settings page survives refresh", async ({ page }) => {
   const url = (value: URL) =>
     value.pathname === "/settings" &&
     value.searchParams.get("server") === REMOTE_SERVER &&
-    value.searchParams.get("tab") === "providers"
+    value.searchParams.get("tab") === "models"
 
-  await page.goto(`/settings?server=${encodeURIComponent(REMOTE_SERVER)}&tab=providers`)
-  await expect(settings.getByRole("heading", { name: "Providers", exact: true })).toBeVisible()
+  await page.goto(`/settings?server=${encodeURIComponent(REMOTE_SERVER)}&tab=models`)
+  await expect(settings.getByRole("heading", { name: "Models", exact: true })).toBeVisible()
   await expect(page).toHaveURL(url)
   await page.reload()
-  await expect(settings.getByRole("heading", { name: "Providers", exact: true })).toBeVisible()
+  await expect(settings.getByRole("heading", { name: "Models", exact: true })).toBeVisible()
   await expect(page).toHaveURL(url)
 })
 
@@ -482,7 +479,7 @@ test("single-server settings expose scoped pages without a server picker", async
   await expect(settings.getByRole("tab", { name: "Server", exact: true })).toBeVisible()
   await expect(settings.getByRole("tab", { name: "Servers", exact: true })).toHaveCount(0)
 
-  for (const name of ["Projects", "Worktrees", "Providers", "Models", "Extensions"]) {
+  for (const name of ["Projects", "Worktrees", "Models", "Extensions"]) {
     await settings.getByRole("tab", { name, exact: true }).click()
     await expect(settings.getByRole("tab", { name, exact: true })).toHaveAttribute("aria-selected", "true")
     await expect(settings.locator('[data-action="settings-server-select"]')).toHaveCount(0)
@@ -522,18 +519,16 @@ test("several servers share one selected server across per-server pages", async 
   })
   const { settings } = await open(page, { hostname: "hailmary" })
   const switcher = settings.locator('[data-action="settings-server-select"]:visible')
-  const connected = settings.locator('[data-component="connected-providers-section"]')
 
-  await settings.getByRole("tab", { name: "Providers", exact: true }).click()
+  await settings.getByRole("tab", { name: "Models", exact: true }).click()
   // The server the app runs beside is named by its hostname; only the menu that chooses a server adds "This computer".
   await expect(switcher).toHaveText("Serverhailmary")
-  await expect(connected.getByText("No connected providers")).toBeVisible()
   await switcher.click()
   await expect(page.getByRole("menuitemradio")).toHaveText(["hailmary· This computer", "Build server", /^Offline box/])
   await page.getByRole("menuitemradio", { name: "Build server", exact: true }).click()
-  await expect(connected.getByText("OpenRouter", { exact: true })).toBeVisible()
+  await expect(settings.getByRole("switch", { name: "Kimi K2.5", exact: true })).toBeVisible()
   await expect(page).toHaveURL(
-    (url) => url.searchParams.get("server") === REMOTE_SERVER && url.searchParams.get("tab") === "providers",
+    (url) => url.searchParams.get("server") === REMOTE_SERVER && url.searchParams.get("tab") === "models",
   )
 
   await settings.getByRole("tab", { name: "Models", exact: true }).click()
@@ -1048,75 +1043,6 @@ test("Enter removes a custom project icon, and a failed save stays marked until 
   await expect(icon).not.toHaveAttribute("aria-invalid")
 })
 
-test("shortcuts list Search sessions once and unbind a shortcut while recording it", async ({ page }) => {
-  // Opening Settings from Home registers Home's Find, which must not add a second Search sessions.
-  const { settings } = await open(page)
-  await settings.getByRole("tab", { name: "Shortcuts", exact: true }).click()
-  await expect(settings.locator('[data-keybind-id="sessions.search"]')).toBeVisible()
-  await expect(settings.getByText("Search sessions", { exact: true })).toHaveCount(1)
-
-  const binding = settings.locator('[data-keybind-id="settings.open"]')
-  const unbind = settings.getByRole("button", { name: "Unbind", exact: true })
-  await expect(binding).toHaveText("Ctrl+,")
-  await expect(unbind).toHaveCount(0)
-  await binding.click()
-  await expect(binding).toHaveText("Press keys")
-  await unbind.click()
-  await expect(binding).toHaveText("Unassigned")
-  await expect(unbind).toHaveCount(0)
-  // An unassigned shortcut has nothing to unbind.
-  await binding.click()
-  await expect(binding).toHaveText("Press keys")
-  await expect(unbind).toHaveCount(0)
-})
-
-for (const own of [false, true]) {
-  test(`shortcuts list a command that shares Close tab only with its own shortcut: ${own}`, async ({ page }) => {
-    const { settings } = await open(page, {
-      seed: { settings: { keybinds: own ? { "terminal.close": "ctrl+alt+e" } : {} } },
-    })
-
-    await settings.getByRole("tab", { name: "Shortcuts", exact: true }).click()
-    await expect(settings.locator('[data-keybind-id="terminal.new"]')).toBeVisible()
-    await expect(settings.locator('[data-keybind-id="terminal.close"]')).toHaveText(own ? ["Ctrl+Alt+E"] : [])
-  })
-}
-
-test("typing in the shortcut search while recording filters instead of binding the key", async ({ page }) => {
-  const { settings } = await open(page)
-  await settings.getByRole("tab", { name: "Shortcuts", exact: true }).click()
-  const binding = settings.locator('[data-keybind-id="tab.new"]')
-  const shortcut = (await binding.textContent()) ?? ""
-  await binding.click()
-  await expect(binding).toHaveText("Press keys")
-
-  const search = settings.getByRole("searchbox", { name: "Search shortcuts", exact: true })
-  await search.click()
-  await expect(binding).toHaveText(shortcut)
-  // "t" still lists the row: its shortcut contains T.
-  await page.keyboard.type("t")
-  await expect(search).toHaveValue("t")
-  await expect(binding).toHaveText(shortcut)
-})
-
-test("the new session shortcut waits for a shortcut recording, then leaves settings", async ({ page }) => {
-  const { settings } = await open(page)
-  await settings.getByRole("tab", { name: "Shortcuts", exact: true }).click()
-  const binding = settings.locator('[data-keybind-id="tab.new"]')
-  await binding.click()
-  await expect(binding).toHaveText("Press keys")
-  await page.keyboard.press("Control+t")
-  await expect(binding).toHaveText("Ctrl+T")
-  await expect(page).toHaveURL("/settings?tab=shortcuts")
-  await expect(page.locator("[data-titlebar-tab]")).toHaveCount(0)
-
-  await page.keyboard.press("Control+t")
-  await expect(page).toHaveURL(/\/new-session\?draftId=.+$/)
-  await expect(settings).toBeHidden()
-  await expect(page.locator('[data-component="composer-editor"]')).toBeEditable()
-  await expect(page.locator('[data-titlebar-tab][data-active="true"]')).toHaveCount(1)
-})
-
 test("single extension rows stay aligned when switching tabs", async ({ page }) => {
   const { settings } = await open(page, {
     mcp: [{ name: "demo-mcp", status: { status: "connected" } }],
@@ -1375,59 +1301,6 @@ test.describe("pages open before slow data", () => {
     await expect(await skill).toHaveURL(`${consoleUrl}/org_acme/extensions?kind=skills&search=funnel`)
   })
 
-  for (const fails of [false, true]) {
-    test(`about ${fails ? "keeps its fallback when contributors fail" : "updates contributors later"}`, async ({
-      page,
-    }) => {
-      const { settings } = await open(page)
-      const gate = Promise.withResolvers<void>()
-      await page.route(contributors, async (route) => {
-        await gate.promise
-
-        if (fails) return route.abort("failed")
-        await route.fulfill({
-          json: [],
-          headers: {
-            "access-control-allow-origin": "*",
-            "access-control-expose-headers": "Link",
-            Link: `<${contributors}&page=1004>; rel="last"`,
-          },
-        })
-      })
-      const requested = page.waitForRequest(contributors)
-      await settings.getByRole("tab", { name: "About", exact: true }).click()
-      await requested
-      await expect(settings.getByText("Released under the MIT License", { exact: true })).toBeVisible()
-      await expect(settings.getByRole("link", { name: "935 others", exact: true })).toBeVisible()
-      await expect(settings.getByRole("button", { name: "Back to app" })).toBeVisible()
-
-      const website = settings.getByRole("link", { name: "www.opencode.ai", exact: true })
-      await website.focus()
-
-      const settled = fails
-        ? page.waitForEvent("requestfailed", (request) => request.url() === contributors)
-        : page.waitForResponse(contributors)
-
-      gate.resolve()
-      await settled
-      await expect(settings.getByRole("link", { name: fails ? "935 others" : "988 others", exact: true })).toBeVisible()
-      await expect(website).toBeFocused()
-    })
-  }
-})
-
-test("the version's Copied tooltip closes when another settings page opens", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"])
-  const { settings } = await open(page)
-  await page.route(contributors, (route) => route.abort("failed"))
-  await settings.getByRole("tab", { name: "About", exact: true }).click()
-  await settings.getByRole("button", { name: "Copy", exact: true }).click()
-  const tooltip = page.getByRole("tooltip")
-  await expect(tooltip).toHaveText("Copied")
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(/^Version /)
-
-  await settings.getByRole("tab", { name: "Preferences", exact: true }).click()
-  await expect(tooltip).toBeHidden()
 })
 
 test("worktrees follow inventory events, wait for session counts, and delete by project", async ({ page }) => {
@@ -1767,1124 +1640,6 @@ const lsp: ConfigEntry[] = [
   },
 ]
 
-for (const row of ["configured", "disabled", "failure"] as const) {
-  test(`project LSPs: ${row}`, async ({ page }) => {
-    const { settings } = await open(page)
-    await openProject(page)
-    await settings.getByRole("tab", { name: "Extensions", exact: true }).click()
-    const state = { fail: row === "failure" }
-    const gate = Promise.withResolvers<void>()
-    await page.route(
-      (url) => url.pathname === "/api/config",
-      async (route) => {
-        await gate.promise
-
-        if (state.fail) return route.fulfill({ status: 404, json: {} })
-        await route.fulfill({ json: row === "disabled" ? [{ type: "document", info: { lsp: false } }] : lsp })
-      },
-    )
-    const requested = page.waitForRequest((request) => new URL(request.url()).pathname === "/api/config")
-    await settings.getByRole("tab", { name: "LSPs", exact: true }).click()
-    expect(new URL((await requested).url()).searchParams.get("location[directory]")).toBe(directory)
-    const panel = settings.getByRole("tabpanel", { name: "LSPs", exact: true })
-    await expect(panel.getByText("Loading", { exact: true })).toBeVisible()
-    gate.resolve()
-
-    if (row === "disabled") {
-      await expect(panel.getByText("Language servers disabled", { exact: true })).toBeVisible()
-      await expect(panel.locator(".project-settings-extension-row")).toHaveCount(0)
-
-      return
-    }
-
-    if (row === "failure") {
-      await expect(panel.getByText("Could not load language server configuration", { exact: true })).toBeVisible()
-      state.fail = false
-      await panel.getByRole("button", { name: "Retry", exact: true }).click()
-    }
-
-    const rows = panel.locator(".project-settings-extension-row")
-    await expect(rows.filter({ hasText: "typescript" })).toContainText("Disabled in config")
-    await expect(rows.filter({ hasText: "typescript" })).toContainText(".ts, .tsx")
-    await expect(rows.filter({ hasText: "rust" })).toContainText("Enabled in config")
-    await expect(panel.getByRole("switch")).toHaveCount(0)
-  })
-}
-
-// Zen and the Console account share the id `opencode`: the provider comes from models.dev, the
-// integration carries the account sign-in.
-for (const row of [
-  { name: "a fresh install offers the Console sign-in", paid: false, connections: [], console: true },
-  {
-    name: "a stored Zen API key keeps the Console sign-in",
-    paid: true,
-    connections: [{ type: "credential", id: "cred_v1", label: "API key", method: "key" }],
-    console: true,
-  },
-  {
-    name: "a Console account hides the sign-in row",
-    paid: true,
-    connections: [{ type: "credential", id: "cred_account", label: "Clara Team", method: "oauth" }],
-    console: false,
-  },
-]) {
-  test(`providers: ${row.name}`, async ({ page }) => {
-    const { settings } = await open(page, {
-      provider: {
-        all: [
-          {
-            id: "opencode",
-            name: "OpenCode Zen",
-            models: {
-              "claude-sonnet-4-6": {
-                id: "claude-sonnet-4-6",
-                name: "Claude Sonnet 4.6",
-                cost: { input: row.paid ? 3 : 0, output: 0 },
-              },
-            },
-          },
-        ],
-        connected: ["opencode"],
-        default: {},
-      },
-      integrations: [
-        {
-          id: "opencode",
-          name: "OpenCode Console",
-          methods: [
-            { id: "device", type: "oauth", label: "OpenCode Console account" },
-            { type: "key", label: "API key (service account)" },
-          ],
-          connections: row.connections,
-        },
-        { id: "opencode-go", name: "OpenCode Go", methods: [{ type: "key" }], connections: [] },
-        { id: "anthropic", name: "Anthropic", methods: [{ type: "key" }], connections: [] },
-      ],
-    })
-
-    await settings.getByRole("tab", { name: "Providers", exact: true }).click()
-    await expect(settings.getByRole("heading", { name: "Popular providers" })).toBeVisible()
-    const connected = settings.locator('[data-component="connected-providers-section"]')
-
-    if (row.paid) await expect(connected.getByText("OpenCode Zen", { exact: true })).toBeVisible()
-
-    if (!row.paid) await expect(settings.getByText("No connected providers")).toBeVisible()
-    // Anthropic only exists in the integration fixture, so its row proves the integration list has loaded.
-    await expect(settings.getByText("Anthropic", { exact: true })).toBeVisible()
-    await expect(settings.getByText("OpenCode Console", { exact: true })).toHaveCount(row.console ? 1 : 0)
-    // OpenCode Go connects through OpenCode, so it isn't offered without a saved Go key.
-    await expect(settings.getByText("OpenCode Go", { exact: true })).toHaveCount(0)
-  })
-}
-
-const connectDialog = (page: Page) =>
-  page.getByRole("dialog").filter({ has: page.getByRole("navigation", { name: "Connect steps", exact: true }) })
-
-const consoleIntegrations = [
-  {
-    id: "opencode",
-    name: "OpenCode",
-    methods: [
-      { id: "device", type: "oauth", label: "OpenCode account" },
-      { type: "key", label: "API key (service account)" },
-    ],
-    connections: [],
-  },
-  { id: "opencode-go", name: "OpenCode Go", methods: [{ type: "key" }], connections: [] },
-]
-
-test("providers: OpenCode Console signs in from its method list", async ({ page, context }) => {
-  const url = "https://auth.example.test/device?user_code=ABCD-EFGH"
-  await context.route("https://auth.example.test/**", (route) => route.fulfill({ body: "Sign in" }))
-  const { settings } = await open(page, { integrations: consoleIntegrations, onIntegrationOAuth: () => ({ url }) })
-
-  await settings.getByRole("tab", { name: "Providers", exact: true }).click()
-  await settings
-    .locator(".settings-provider-row")
-    .filter({ has: page.locator(".settings-provider-name", { hasText: /^OpenCode$/ }) })
-    .getByRole("button", { name: "Connect", exact: true })
-    .click()
-  const methods = page.getByRole("dialog", { name: "Connect OpenCode", exact: true })
-  // The account sign-in leads, with the API key as the way out.
-  await expect(methods.locator('[data-action="console-sign-in"]')).toHaveText("Sign in with OpenCode")
-  await expect(methods.locator('[data-action="console-api-key"]')).toHaveText("Use an API key instead")
-
-  const popup = page.waitForEvent("popup")
-  await methods.getByRole("button", { name: "Sign in with OpenCode", exact: true }).click()
-  await expect(await popup).toHaveURL(url)
-
-  const signIn = page.getByRole("dialog", { name: "Connect OpenCode", exact: true })
-  await expect(signIn.getByRole("group", { name: "Device code: ABCD-EFGH", exact: true })).toBeVisible()
-  await expect(signIn.getByRole("button", { name: "Copy sign-in link", exact: true })).toBeVisible()
-})
-
-test("providers: OpenCode Go connects with its own methods, not the Console sign-in", async ({ page }) => {
-  const attempts: string[] = []
-
-  const { settings } = await open(page, {
-    // Settings lists OpenCode Go only for people who already saved a Go key.
-    integrations: [
-      ...consoleIntegrations.filter((integration) => integration.id !== "opencode-go"),
-      {
-        id: "opencode-go",
-        name: "OpenCode Go",
-        methods: [{ type: "key" }],
-        connections: [{ type: "credential", id: "cred_go", label: "Go key", method: "key" }],
-      },
-    ],
-    onIntegrationOAuth: (input) => {
-      attempts.push(input.integrationID)
-
-      return { url: "https://auth.example.test/device?user_code=ABCD-EFGH" }
-    },
-  })
-
-  await settings.getByRole("tab", { name: "Providers", exact: true }).click()
-  await settings
-    .locator(".settings-provider-row", { hasText: "OpenCode Go" })
-    .getByRole("button", { name: "Connect", exact: true })
-    .click()
-  const dialog = page.getByRole("dialog", { name: "Connect OpenCode Go", exact: true })
-  await expect(dialog.getByPlaceholder("API key")).toBeVisible()
-
-  const connect = dialog.getByRole("navigation").getByRole("button", { name: "Connect", exact: true })
-
-  await dialog.getByRole("button", { name: "Close", exact: true }).press("Shift+Tab")
-  await expect(connect).toBeFocused()
-  await expect(connect).toHaveCSS("outline-style", "solid")
-  expect(attempts).toEqual([])
-})
-
-test("providers: a rejected API key shows the server error and can be sent again", async ({ page }) => {
-  const keys: unknown[] = []
-
-  const { settings } = await open(page, {
-    integrations: [{ id: "openrouter", name: "OpenRouter", methods: [{ type: "key" }], connections: [] }],
-    onConnectKey: (input) => {
-      keys.push(input.body)
-
-      return { error: "Invalid API key" }
-    },
-  })
-
-  await settings.getByRole("tab", { name: "Providers", exact: true }).click()
-  await settings
-    .locator(".settings-provider-row", { hasText: "OpenRouter" })
-    .getByRole("button", { name: "Connect", exact: true })
-    .click()
-  const dialog = page.getByRole("dialog", { name: "Connect OpenRouter", exact: true })
-  const submit = dialog.getByRole("button", { name: "Continue", exact: true })
-  await dialog.getByPlaceholder("API key").fill("sk-bad")
-  await submit.click()
-
-  await expect(dialog.getByRole("alert")).toHaveText("Invalid API key")
-  await expect(dialog.getByPlaceholder("API key")).toHaveValue("sk-bad")
-  await expect(submit).toBeEnabled()
-  expect(keys).toEqual([expect.objectContaining({ key: "sk-bad" })])
-})
-
-test("providers: Back during a pending API key request does not report the provider as connected", async ({ page }) => {
-  const keys: string[] = []
-
-  const { settings } = await open(page, {
-    integrations: [
-      {
-        id: "openrouter",
-        name: "OpenRouter",
-        methods: [
-          { id: "oauth", type: "oauth", label: "Sign in" },
-          { type: "key", label: "API key" },
-        ],
-        connections: [],
-      },
-    ],
-    onConnectKey: (input) => {
-      keys.push(input.integrationID)
-    },
-  })
-
-  const held = await holdRoute(page, /\/api\/integration\/openrouter\/connect\/key(\?|$)/, { method: "POST" })
-  await settings.getByRole("tab", { name: "Providers", exact: true }).click()
-  await settings
-    .locator(".settings-provider-row", { hasText: "OpenRouter" })
-    .getByRole("button", { name: "Connect", exact: true })
-    .click()
-  const dialog = connectDialog(page)
-  await dialog.getByRole("button", { name: "API key", exact: true }).click()
-  await dialog.getByPlaceholder("API key").fill("sk-late")
-  await dialog.getByRole("button", { name: "Continue", exact: true }).click()
-  await held.arrived
-  await expect(dialog.getByRole("button", { name: "Continue", exact: true })).toBeDisabled()
-
-  await dialog.getByRole("navigation").getByRole("button", { name: "OpenRouter", exact: true }).click()
-  await expect(dialog.getByRole("button", { name: "Sign in", exact: true })).toBeVisible()
-
-  // The server still saves the key, so its late success reloads the catalogs without leaving the method list.
-  const synced = page.waitForResponse(/\/api\/model(\?|$)/)
-  held.release()
-  await synced
-  expect(keys).toEqual(["openrouter"])
-  await expect(page.getByText("OpenRouter connected", { exact: true })).toHaveCount(0)
-  await dialog.getByRole("button", { name: "API key", exact: true }).click()
-  await expect(dialog.getByPlaceholder("API key")).toHaveValue("")
-})
-
-test("providers: the free tier upsell opens OpenCode on its own, sized to its content", async ({ page }) => {
-  const view = await openSession(page, { name: "FreeTier", integrations: consoleIntegrations })
-  await view.push([
-    {
-      id: "evt_free_tier_limit",
-      created: 1700000000000,
-      type: "session.step.failed",
-      location: { directory: view.directory },
-      durable: { aggregateID: view.session.id, seq: 1, version: 1 },
-      data: {
-        sessionID: view.session.id,
-        assistantMessageID: "msg_free_tier_assistant",
-        error: { type: "provider.free-limit", message: "Free usage limit reached.", status: 429 },
-      },
-    },
-  ])
-  await page
-    .getByRole("dialog", { name: "Free limit reached" })
-    .getByRole("button", { name: "Subscribe", exact: true })
-    .click()
-
-  // Go connects through the OpenCode connection, so the upsell opens its sign-in.
-  const dialog = page.getByRole("dialog", { name: "Connect OpenCode", exact: true })
-  const container = page.locator('[data-slot="dialog-container"]')
-  await expect(dialog.locator('[data-action="console-sign-in"]')).toHaveText("Sign in with OpenCode")
-  await expect(dialog.locator('[data-action="console-api-key"]')).toHaveText("Use an API key instead")
-  // Nothing to go back to: the upsell opened the dialog straight on OpenCode.
-  await expect(dialog.getByRole("navigation").getByRole("button")).toHaveCount(0)
-  await expect.poll(async () => (await container.boundingBox())?.height).toBeLessThan(368)
-})
-
-test("providers: the connect dialog lists connected providers and manages their accounts", async ({ page }) => {
-  const accounts = [
-    { type: "credential", id: "cred_work", label: "Work", method: "key" },
-    { type: "credential", id: "cred_personal", label: "Personal", method: "key" },
-  ]
-
-  const state = { active: "cred_work" }
-  const activated: string[] = []
-
-  const { settings } = await open(page, {
-    integrations: () => [
-      {
-        id: "openai",
-        name: "OpenAI",
-        methods: [{ type: "key", label: "API key" }],
-        connections: accounts.toSorted((a, b) => Number(b.id === state.active) - Number(a.id === state.active)),
-      },
-      { id: "anthropic", name: "Anthropic", methods: [{ type: "key", label: "API key" }], connections: [] },
-      {
-        id: "linear",
-        name: "Linear",
-        methods: [{ id: "oauth", type: "oauth", label: "Sign in" }],
-        connections: [],
-        metadata: { source: "mcp" },
-      },
-    ],
-    onCredentialActivate: (credentialID) => {
-      activated.push(credentialID)
-      state.active = credentialID
-    },
-    onCredentialUpdate: (credentialID, body) => {
-      const account = accounts.find((item) => item.id === credentialID)
-
-      if (account && body.label) account.label = body.label
-    },
-  })
-
-  await settings.getByRole("tab", { name: "Providers", exact: true }).click()
-  await settings.getByRole("button", { name: "Show more providers", exact: true }).click()
-  const dialog = page.getByRole("dialog")
-  const openai = dialog.locator('[data-provider-id="openai"]')
-  await expect(openai.locator('[data-slot="provider-connected"]')).toHaveText("Work")
-  await expect(
-    dialog.locator('[data-provider-id="anthropic"]').locator('[data-slot="provider-connected"]'),
-  ).toHaveCount(0)
-  // MCP servers connect from the MCPs dialog and settings, not here.
-  await expect(dialog.locator('[data-provider-id="linear"]')).toHaveCount(0)
-  await expect(dialog.getByText("MCP", { exact: true })).toHaveCount(0)
-  const container = page.locator('[data-slot="dialog-container"]')
-  await expect(container).toHaveCSS("width", "680px")
-  await expect(container).toHaveCSS("max-height", "600px")
-  const picker = await container.boundingBox()
-  await openai.click()
-
-  await expect(page.getByRole("dialog", { name: "Connect OpenAI", exact: true })).toBeVisible()
-  // The provider step fits its content below the list's top edge.
-  await expect.poll(async () => (await container.boundingBox())?.height).toBeLessThan(picker!.height)
-  expect((await container.boundingBox())?.y).toBe(picker!.y)
-  const list = dialog.getByRole("radiogroup", { name: "Connected accounts", exact: true })
-  await expect(list.getByRole("radio", { name: "Work", exact: true })).toHaveAttribute("aria-checked", "true")
-  // Rows keep their order when the active account changes.
-  await expect(list.getByRole("radio")).toHaveText(["Personal", "Work"])
-  await list.getByRole("radio", { name: "Personal", exact: true }).click()
-  await expect(list.getByRole("radio", { name: "Personal", exact: true })).toHaveAttribute("aria-checked", "true")
-  await expect(list.getByRole("radio")).toHaveText(["Personal", "Work"])
-  expect(activated).toEqual(["cred_personal"])
-
-  await list.getByRole("button", { name: "Personal options", exact: true }).click()
-  await page.getByRole("menuitem", { name: "Rename", exact: true }).click()
-  const name = list.getByRole("textbox", { name: "Account name", exact: true })
-  await expect(name).toBeFocused()
-  await expect(name).toHaveValue("Personal")
-  await name.fill("Home")
-  await name.press("Enter")
-  await expect(list.getByRole("radio")).toHaveText(["Home", "Work"])
-  await expect(list.getByRole("radio", { name: "Home", exact: true })).toHaveAttribute("aria-checked", "true")
-
-  await list.getByRole("button", { name: "Home options", exact: true }).click()
-  await page.getByRole("menuitem", { name: "Rename", exact: true }).click()
-  await name.fill("Ignored")
-  await name.press("Escape")
-  await expect(list.getByRole("radio")).toHaveText(["Home", "Work"])
-  await expect(page.getByRole("dialog", { name: "Connect OpenAI", exact: true })).toBeVisible()
-
-  await list.getByRole("button", { name: "Work options", exact: true }).click()
-  await page.getByRole("menuitem", { name: "Remove", exact: true }).click()
-  await expect(dialog.getByText("Remove Work?", { exact: true })).toBeVisible()
-
-  const removed = page.waitForRequest(
-    (request) => request.method() === "DELETE" && new URL(request.url()).pathname === "/api/credential/cred_work",
-  )
-
-  await dialog.getByRole("button", { name: "Remove", exact: true }).click()
-  await removed
-
-  await dialog.getByRole("button", { name: "Add account", exact: true }).click()
-  await expect(dialog.getByPlaceholder("API key")).toBeVisible()
-  await dialog.getByRole("navigation").getByRole("button", { name: "OpenAI", exact: true }).click()
-  await expect(list).toBeVisible()
-})
-
-test("providers: adding an account starts a lone method once", async ({ page, context }) => {
-  await context.route("https://auth.example.test/**", (route) => route.fulfill({ body: "Sign in" }))
-  const attempts: string[] = []
-
-  const { settings } = await open(page, {
-    integrations: [
-      ...consoleIntegrations.filter((integration) => integration.id !== "opencode-go"),
-      {
-        id: "opencode-go",
-        name: "OpenCode Go",
-        methods: [{ type: "key" }],
-        connections: [{ type: "credential", id: "cred_go", label: "Go key", method: "key" }],
-      },
-      {
-        id: "github-copilot",
-        name: "GitHub Copilot",
-        methods: [{ id: "device", type: "oauth", label: "GitHub" }],
-        connections: [{ type: "credential", id: "cred_gh", label: "Octocat", method: "oauth" }],
-      },
-    ],
-    onIntegrationOAuth: (input) => {
-      attempts.push(input.integrationID)
-
-      return { url: "https://auth.example.test/device?user_code=GH12-3456" }
-    },
-  })
-
-  await settings.getByRole("tab", { name: "Providers", exact: true }).click()
-  await settings.getByRole("button", { name: "Show more providers", exact: true }).click()
-  const dialog = page.getByRole("dialog")
-  await dialog.locator('[data-provider-id="opencode-go"]').click()
-  await dialog.getByRole("button", { name: "Add account", exact: true }).click()
-  await expect(dialog.getByPlaceholder("API key")).toBeVisible()
-  expect(attempts).toEqual([])
-
-  await dialog.getByRole("navigation").getByRole("button", { name: "OpenCode Go", exact: true }).click()
-  await expect(dialog.getByRole("radio", { name: "Go key", exact: true })).toBeVisible()
-  await dialog.getByRole("navigation").getByRole("button", { name: "Connect", exact: true }).click()
-  await dialog.locator('[data-provider-id="github-copilot"]').click()
-  const popup = page.waitForEvent("popup")
-  await dialog.getByRole("button", { name: "Add account", exact: true }).click()
-  await popup
-  await expect.poll(() => attempts).toEqual(["github-copilot"])
-  expect(attempts).toEqual(["github-copilot"])
-})
-
-test("providers: Back from a pending sign-in cancels it and lets a backdrop click close the list", async ({
-  page,
-  context,
-}) => {
-  await context.route("https://auth.example.test/**", (route) => route.fulfill({ body: "Sign in" }))
-  const cancelled: string[] = []
-
-  const { settings } = await open(page, {
-    integrations: [
-      {
-        id: "github-copilot",
-        name: "GitHub Copilot",
-        methods: [{ id: "device", type: "oauth", label: "GitHub" }],
-        connections: [],
-      },
-    ],
-    onIntegrationOAuth: () => ({ url: "https://auth.example.test/device?user_code=GH12-3456" }),
-    onIntegrationOAuthCancel: (attemptID) => cancelled.push(attemptID),
-  })
-
-  await settings.getByRole("tab", { name: "Providers", exact: true }).click()
-  await settings.getByRole("button", { name: "Show more providers", exact: true }).click()
-  const dialog = page.getByRole("dialog")
-  const popup = page.waitForEvent("popup")
-  await dialog.locator('[data-provider-id="github-copilot"]').click()
-  await popup
-  await expect(dialog.getByText("Waiting for authorization", { exact: true })).toBeVisible()
-
-  await dialog.getByRole("navigation").getByRole("button", { name: "Connect", exact: true }).click()
-  await expect(dialog.locator('[data-provider-id="github-copilot"]')).toBeVisible()
-  await expect.poll(() => cancelled).toEqual(["con_mock_1"])
-
-  // The page corner is outside the dialog, so the click lands on the backdrop.
-  await page.mouse.click(8, 8)
-  await expect(dialog).toHaveCount(0)
-})
-
-test("providers: Back from a Claude Agent check started by Add account returns to its accounts", async ({ page }) => {
-  const { settings } = await open(page, {
-    integrations: [
-      {
-        id: "claude-agent",
-        name: "Claude Agent",
-        methods: [{ id: "claude-login", type: "external", label: "Claude Code login (claude auth login)" }],
-        connections: [{ type: "credential", id: "cred_claude", label: "Claude Code", method: "external" }],
-      },
-    ],
-  })
-
-  const held = await holdRoute(page, /\/api\/integration\/claude-agent\/connect\/external(\?|$)/, { method: "POST" })
-  await settings.getByRole("tab", { name: "Providers", exact: true }).click()
-  await settings.getByRole("button", { name: "Show more providers", exact: true }).click()
-  const dialog = page.getByRole("dialog")
-  await dialog.locator('[data-provider-id="claude-agent"]').click()
-  await dialog.getByRole("button", { name: "Add account", exact: true }).click()
-  await dialog.getByRole("button", { name: "Check again", exact: true }).click()
-  await held.arrived
-  await expect(dialog.getByText("Checking Claude Code", { exact: true })).toBeVisible()
-
-  await dialog.getByRole("navigation").getByRole("button", { name: "Claude Agent", exact: true }).click()
-  await expect(dialog.getByRole("radio", { name: "Claude Code", exact: true })).toBeVisible()
-  held.release()
-})
-
-test("providers: Anthropic offers Claude Agent ahead of its API key, and Back returns to that choice", async ({
-  page,
-}) => {
-  const { settings } = await open(page, {
-    integrations: [
-      { id: "anthropic", name: "Anthropic", methods: [{ type: "key", label: "API key" }], connections: [] },
-      {
-        id: "claude-agent",
-        name: "Claude Agent",
-        methods: [{ id: "claude-login", type: "external", label: "Claude Agent" }],
-        connections: [],
-      },
-    ],
-  })
-
-  await settings.getByRole("tab", { name: "Providers", exact: true }).click()
-  await settings.getByRole("button", { name: "Show more providers", exact: true }).click()
-  const dialog = page.getByRole("dialog")
-  await expect(dialog.locator("[data-provider-id]")).toHaveAttribute("data-provider-id", "anthropic")
-
-  await dialog.locator('[data-provider-id="anthropic"]').click()
-  await expect(dialog.locator("[data-provider-id]")).toHaveText([/^Claude Agent/, /^API key/])
-
-  // Enter picks the focused first row, not the row the pointer was on in the full list.
-  await expect(dialog.locator('[data-provider-id="claude-agent"]')).toBeFocused()
-  await page.keyboard.press("Enter")
-  await expect(dialog.getByRole("textbox", { name: "Sign-in command", exact: true })).toBeVisible()
-  await dialog.getByRole("navigation").getByRole("button", { name: "Anthropic", exact: true }).click()
-  await expect(dialog.locator('[data-provider-id="claude-agent"]')).toBeFocused()
-
-  // Enter follows the focus to the second row, whose step names Anthropic once and leads back too.
-  await page.keyboard.press("Tab")
-  await expect(dialog.locator('[data-provider-id="anthropic"]')).toBeFocused()
-  await page.keyboard.press("Enter")
-  await expect(dialog.getByPlaceholder("API key")).toBeVisible()
-  await expect(dialog.getByRole("navigation").getByText("Anthropic", { exact: true })).toHaveCount(1)
-  await dialog.getByRole("navigation").getByRole("button", { name: "Anthropic", exact: true }).click()
-  await expect(dialog.locator("[data-provider-id]")).toHaveText([/^Claude Agent/, /^API key/])
-})
-
-test("providers: Back from a Console connection without models returns to its sign-in methods", async ({
-  page,
-  context,
-}) => {
-  await context.route("https://auth.example.test/**", (route) => route.fulfill({ body: "Sign in" }))
-  const state = { authorized: false }
-
-  const { settings } = await open(page, {
-    // The workspace has loaded, but it offers no models.
-    provider: () =>
-      state.authorized
-        ? {
-            all: [
-              { id: "opencode", integrationID: "opencode", name: "xyz", models: {} },
-              { id: "console-google", integrationID: "opencode", name: "Foo", models: {} },
-            ],
-            connected: ["opencode", "console-google"],
-            default: {},
-          }
-        : NO_PROVIDER,
-    integrations: consoleIntegrations,
-    onIntegrationOAuth: () => ({ url: "https://auth.example.test/device?user_code=ABCD-EFGH" }),
-    onIntegrationOAuthStatus: () => {
-      state.authorized = true
-
-      return "complete"
-    },
-  })
-
-  await settings.getByRole("tab", { name: "Providers", exact: true }).click()
-  await settings
-    .locator(".settings-provider-row")
-    .filter({ has: page.locator(".settings-provider-name", { hasText: /^OpenCode$/ }) })
-    .getByRole("button", { name: "Connect", exact: true })
-    .click()
-  const dialog = connectDialog(page)
-  const popup = page.waitForEvent("popup")
-  await dialog.getByRole("button", { name: "Sign in with OpenCode", exact: true }).click()
-  await popup
-  await expect(page.getByRole("dialog").getByText("OpenCode connected", { exact: true })).toBeVisible()
-
-  await dialog.getByRole("navigation").getByRole("button", { name: "OpenCode", exact: true }).click()
-  await expect(dialog.locator('[data-action="console-sign-in"]')).toHaveText("Sign in with OpenCode")
-})
-
-test("providers: the account options rename and remove the active account", async ({ page }) => {
-  const account = { type: "credential", id: "cred_work", label: "Work", method: "key" }
-  const other = { type: "credential", id: "cred_personal", label: "Personal", method: "key" }
-  const removed: string[] = []
-
-  const { settings } = await open(page, {
-    provider: { all: [{ id: "openai", name: "OpenAI", models: {} }], connected: ["openai"], default: {} },
-    integrations: () => [
-      {
-        id: "openai",
-        name: "OpenAI",
-        methods: [{ type: "key", label: "API key" }],
-        connections: [account, other].filter((item) => !removed.includes(item.id)),
-      },
-    ],
-    onCredentialUpdate: (credentialID, body) => {
-      const target = [account, other].find((item) => item.id === credentialID)
-
-      if (target && body.label) target.label = body.label
-    },
-  })
-
-  page.on("request", (request) => {
-    const path = new URL(request.url()).pathname
-
-    if (request.method() === "DELETE" && path.startsWith("/api/credential/")) removed.push(path.split("/").at(-1)!)
-  })
-
-  await settings.getByRole("tab", { name: "Providers", exact: true }).click()
-  const trigger = settings.getByRole("button", { name: "Manage OpenAI accounts", exact: true })
-  await expect(trigger).toHaveText("Work")
-
-  await trigger.click()
-  await expect(page.getByRole("menuitemradio", { name: "Work", exact: true })).toHaveAttribute("aria-checked", "true")
-  await expect(page.getByRole("menuitem", { name: "Add account", exact: true })).toBeVisible()
-  await page.keyboard.press("Escape")
-
-  const options = settings.getByRole("button", { name: "Work options", exact: true })
-  await expect(options).toHaveCSS("height", "28px")
-  await options.click()
-  await page.getByRole("menuitem", { name: "Rename", exact: true }).click()
-  const name = settings.getByRole("textbox", { name: "Account name", exact: true })
-  await expect(name).toBeFocused()
-  await expect(name).toHaveValue("Work")
-  await name.fill("Team")
-  await name.press("Enter")
-  await expect(trigger).toHaveText("Team")
-  expect(other.label).toBe("Personal")
-
-  await settings.getByRole("button", { name: "Team options", exact: true }).click()
-  await page.getByRole("menuitem", { name: "Rename", exact: true }).click()
-  await name.fill("Ignored")
-  await name.press("Escape")
-  await expect(trigger).toHaveText("Team")
-
-  await settings.getByRole("button", { name: "Team options", exact: true }).click()
-  await page.getByRole("menuitem", { name: "Rename", exact: true }).click()
-  await name.fill("Shared")
-  await settings.getByRole("tab", { name: "Providers", exact: true }).click()
-  await expect(trigger).toHaveText("Shared")
-
-  const confirm = page.getByRole("dialog", { name: "Remove Shared?", exact: true })
-  await settings.getByRole("button", { name: "Shared options", exact: true }).click()
-  await page.getByRole("menuitem", { name: "Remove", exact: true }).click()
-  await confirm.getByRole("button", { name: "Cancel", exact: true }).click()
-  await expect(confirm).toBeHidden()
-  await expect(trigger).toHaveText("Shared")
-  expect(removed).toEqual([])
-
-  await settings.getByRole("button", { name: "Shared options", exact: true }).click()
-  await page.getByRole("menuitem", { name: "Remove", exact: true }).click()
-  await confirm.getByRole("button", { name: "Remove", exact: true }).click()
-  await expect.poll(() => removed).toEqual(["cred_work"])
-})
-
-test("providers: a disconnect that finds no stored credentials keeps the provider connected", async ({ page }) => {
-  // No integration lists OpenRouter, so the server's integration lookup reports no credentials to remove.
-  const { settings } = await open(page, {
-    provider: { all: [{ id: "openrouter", name: "OpenRouter", models: {} }], connected: ["openrouter"], default: {} },
-    integrations: [],
-  })
-
-  await settings.getByRole("tab", { name: "Providers", exact: true }).click()
-  const connected = settings.locator('[data-component="connected-providers-section"]')
-  const disconnect = connected.getByRole("button", { name: "Disconnect", exact: true })
-  await expect(connected.getByText("OpenRouter", { exact: true })).toBeVisible()
-
-  await disconnect.click()
-  await page
-    .getByRole("dialog", { name: "Disconnect OpenRouter?", exact: true })
-    .getByRole("button", { name: "Disconnect", exact: true })
-    .click()
-  await expect(page.getByText("No removable credentials found for OpenRouter", { exact: true })).toBeVisible()
-  await expect(connected.getByText("OpenRouter", { exact: true })).toBeVisible()
-  await expect(disconnect).toBeVisible()
-})
-
-// Console sends a workspace without balance or invoicing its priced `opencode` models disabled, so only free ones list.
-for (const models of [{ paid: { id: "paid", name: "Paid Model", cost: { input: 3 }, limit: { context: 200_000 } } }]) {
-  const name = Object.values(models)[0].name
-
-  test(`providers: a Console sign-in without Go or workspace connections lists ${name} at once`, async ({
-    page,
-    context,
-  }) => {
-    await context.route("https://auth.example.test/**", (route) => route.fulfill({ body: "Sign in" }))
-    const state = { authorized: false }
-
-    const { settings } = await open(page, {
-      // Only the workspace's own `opencode` provider, under a name that says nothing about the workspace.
-      provider: () =>
-        state.authorized
-          ? {
-              all: [
-                {
-                  id: "opencode",
-                  integrationID: "opencode",
-                  name: "xyz",
-                  models,
-                },
-              ],
-              connected: ["opencode"],
-              default: {},
-            }
-          : NO_PROVIDER,
-      integrations: consoleIntegrations,
-      onIntegrationOAuth: () => ({ url: "https://auth.example.test/device?user_code=ABCD-EFGH" }),
-      onIntegrationOAuthStatus: () => {
-        state.authorized = true
-
-        return "complete"
-      },
-    })
-
-    await settings.getByRole("tab", { name: "Providers", exact: true }).click()
-    await settings
-      .locator(".settings-provider-row")
-      .filter({ has: page.locator(".settings-provider-name", { hasText: /^OpenCode$/ }) })
-      .getByRole("button", { name: "Connect", exact: true })
-      .click()
-    const dialog = connectDialog(page)
-    const popup = page.waitForEvent("popup")
-    await dialog.getByRole("button", { name: "Sign in with OpenCode", exact: true }).click()
-    await popup
-
-    // It used to wait 10 seconds for a workspace it recognized by name, then say the models were still loading.
-    await expect(page.getByRole("option", { name, exact: true })).toBeVisible({ timeout: 3_000 })
-    await expect(page.getByText("Your models are still loading", { exact: false })).toHaveCount(0)
-  })
-}
-
-test("providers: switching OpenCode accounts reads the catalog once", async ({ page }) => {
-  const accounts = [
-    { type: "credential", id: "cred_console", label: "Anomaly", method: "oauth" },
-    { type: "credential", id: "cred_zen", label: "Zen key", method: "key" },
-  ]
-
-  const state = { active: "cred_console" }
-
-  const { settings } = await open(page, {
-    provider: () =>
-      state.active === "cred_console"
-        ? {
-            all: [
-              { id: "opencode", integrationID: "opencode", name: "xyz", models: {} },
-              { id: "console-google", integrationID: "opencode", name: "Foo", models: {} },
-            ],
-            connected: ["opencode", "console-google"],
-            default: {},
-          }
-        : {
-            all: [
-              {
-                id: "opencode",
-                name: "OpenCode Zen",
-                models: { paid: { id: "paid", name: "Paid", cost: { input: 3 } } },
-              },
-            ],
-            connected: ["opencode"],
-            default: {},
-          },
-    integrations: () => [
-      {
-        id: "opencode",
-        name: "OpenCode",
-        methods: [{ id: "device", type: "oauth", label: "OpenCode account" }],
-        connections: accounts.toSorted((a, b) => Number(b.id === state.active) - Number(a.id === state.active)),
-      },
-    ],
-    onCredentialActivate: (credentialID) => {
-      state.active = credentialID
-    },
-  })
-
-  await settings.getByRole("tab", { name: "Providers", exact: true }).click()
-  const trigger = settings.getByRole("button", { name: "Manage OpenCode accounts", exact: true })
-  await expect(trigger).toHaveText("Anomaly")
-  await trigger.click()
-
-  const catalogReads: string[] = []
-
-  page.on("request", (request) => {
-    if (request.method() === "GET" && new URL(request.url()).pathname === "/api/provider")
-      catalogReads.push(request.url())
-  })
-  await page.getByRole("menuitemradio", { name: "Zen key", exact: true }).click()
-  await expect(page.getByText("OpenCode account switched")).toBeVisible()
-  // One refresh after the switch: the server's update events bring the new account's providers.
-  expect(catalogReads).toHaveLength(1)
-})
-
-test("providers: adding a Console account keeps the Console row in place", async ({ page, context }) => {
-  await context.route("https://auth.example.test/**", (route) => route.fulfill({ body: "Sign in" }))
-
-  // After the sign-in the server reloads the workspace, briefly serving only the free catalog.
-  const state = { authorized: false, pendingReads: 0 }
-
-  const workspace = {
-    all: [
-      { id: "opencode", integrationID: "opencode", name: "xyz", models: {} },
-      { id: "console-google", integrationID: "opencode", name: "Foo", models: {} },
-    ],
-    connected: ["opencode", "console-google"],
-    default: {},
-  }
-
-  const catalog = () => {
-    if (state.pendingReads > 0) {
-      state.pendingReads--
-
-      return { all: [{ id: "opencode", name: "OpenCode", models: {} }], connected: ["opencode"], default: {} }
-    }
-
-    return workspace
-  }
-
-  const { settings } = await open(page, {
-    provider: catalog,
-    integrations: () => [
-      {
-        id: "opencode",
-        name: "OpenCode",
-        methods: [{ id: "device", type: "oauth", label: "OpenCode account" }],
-        connections: [
-          { type: "credential", id: "cred_console", label: "Anomaly", method: "oauth" },
-          ...(state.authorized ? [{ type: "credential", id: "cred_clara", label: "Clara", method: "oauth" }] : []),
-        ],
-      },
-      { id: "opencode-go", name: "OpenCode Go", methods: [{ type: "key" }], connections: [] },
-    ],
-    onIntegrationOAuth: () => ({ url: "https://auth.example.test/device?user_code=GOGO-1234" }),
-    onIntegrationOAuthStatus: () => {
-      if (!state.authorized) {
-        state.authorized = true
-        state.pendingReads = 3
-      }
-
-      return "complete"
-    },
-  })
-
-  await settings.getByRole("tab", { name: "Providers", exact: true }).click()
-  const connected = settings.locator('[data-component="connected-providers-section"]')
-  // The connect dialog stays open over the list, so this reads the row's account actions without their role.
-  const accounts = connected.locator(".settings-provider-account-actions")
-  await expect(accounts).toHaveCount(1)
-  await connected.evaluate((element) => {
-    new MutationObserver(() => {
-      if (element.textContent?.includes("No connected providers")) element.dataset.flashed = ""
-    }).observe(element, { childList: true, subtree: true, characterData: true })
-  })
-
-  await settings.getByRole("button", { name: "Show more providers", exact: true }).click()
-  const dialog = page.getByRole("dialog")
-  await dialog.locator('[data-provider-id="opencode"]').click()
-  const popup = page.waitForEvent("popup")
-  await dialog.getByRole("button", { name: "Add account", exact: true }).click()
-  await popup
-  await expect(
-    page.getByRole("region", { name: /^Notifications/ }).getByText("OpenCode connected", { exact: true }),
-  ).toBeVisible()
-
-  await expect(accounts).toHaveCount(1)
-  await expect(connected).not.toHaveAttribute("data-flashed")
-})
-
-test("providers: switching Console accounts reads the catalog once and keeps the list", async ({ page }) => {
-  const accounts = [
-    { type: "credential", id: "cred_clara", label: "Clara", method: "oauth" },
-    { type: "credential", id: "cred_anomaly", label: "Anomaly", method: "oauth" },
-  ]
-
-  // The server loads the new workspace's providers a few catalog reads after the switch.
-  const state = { active: "cred_clara", pendingReads: 0 }
-
-  const catalog = () => {
-    if (state.pendingReads > 0) {
-      state.pendingReads--
-
-      return {
-        all: [{ id: "opencode", name: "OpenCode", models: { free: { id: "free", name: "Free", cost: { input: 0 } } } }],
-        connected: ["opencode"],
-        default: {},
-      }
-    }
-
-    return {
-      all: [
-        { id: "opencode", integrationID: "opencode", name: "xyz", models: {} },
-        { id: "console-google", integrationID: "opencode", name: "Foo", models: {} },
-      ],
-      connected: ["opencode", "console-google"],
-      default: {},
-    }
-  }
-
-  const { settings } = await open(page, {
-    provider: catalog,
-    integrations: () => [
-      {
-        id: "opencode",
-        name: "OpenCode",
-        methods: [{ id: "device", type: "oauth", label: "OpenCode account" }],
-        connections: accounts.toSorted((a, b) => Number(b.id === state.active) - Number(a.id === state.active)),
-      },
-    ],
-    onCredentialActivate: (credentialID) => {
-      state.active = credentialID
-      state.pendingReads = 2
-    },
-  })
-
-  await settings.getByRole("tab", { name: "Providers", exact: true }).click()
-  const connected = settings.locator('[data-component="connected-providers-section"]')
-  const trigger = connected.getByRole("button", { name: "Manage OpenCode accounts", exact: true })
-  await expect(trigger).toHaveText("Clara")
-  await connected.evaluate((element) => {
-    new MutationObserver(() => {
-      if (element.textContent?.includes("No connected providers")) element.dataset.flashed = ""
-    }).observe(element, { childList: true, subtree: true, characterData: true })
-  })
-
-  const catalogReads: string[] = []
-
-  page.on("request", (request) => {
-    if (request.method() === "GET" && new URL(request.url()).pathname === "/api/provider")
-      catalogReads.push(request.url())
-  })
-  await trigger.click()
-  await page.getByRole("menuitemradio", { name: "Anomaly", exact: true }).click()
-  await expect(page.getByText("OpenCode account switched")).toBeVisible()
-  await expect(trigger).toHaveText("Anomaly")
-  await expect(connected).not.toHaveAttribute("data-flashed")
-  // Like the TUI, the switch reads the catalog once; the server's update events bring the new workspace's providers.
-  expect(catalogReads).toHaveLength(1)
-})
-
-test("models: a Console workspace's provider picked on Providers opens its collapsed section", async ({ page }) => {
-  const model = (id: string, name: string) => ({ [id]: { id, name, limit: { context: 200_000 } } })
-
-  const { settings } = await open(page, {
-    provider: {
-      all: [
-        { id: "opencode", integrationID: "opencode", name: "xyz", models: model("console-model", "Console Model") },
-        {
-          id: "console-google",
-          canonical: "google",
-          integrationID: "opencode",
-          name: "Foo",
-          models: model("managed-gemini", "Managed Gemini"),
-        },
-      ],
-      connected: ["opencode", "console-google"],
-      default: {},
-    },
-    integrations: [
-      {
-        id: "opencode",
-        name: "OpenCode",
-        methods: [{ id: "device", type: "oauth", label: "OpenCode account" }],
-        connections: [{ type: "credential", id: "cred_anomaly", label: "Anomaly", method: "oauth" }],
-      },
-    ],
-  })
-
-  const section = settings.locator('[data-component="settings-models-provider"]').filter({ hasText: "Foo" })
-  const trigger = section.locator(".settings-models-group-trigger")
-
-  await settings.getByRole("tab", { name: "Models", exact: true }).click()
-  await trigger.click()
-  await expect(trigger).toHaveAttribute("aria-expanded", "false")
-
-  await settings.getByRole("tab", { name: "Providers", exact: true }).click()
-  const connected = settings.locator('[data-component="connected-providers-section"]')
-  // The workspace's own provider is listed by its name, and the OpenCode row manages the sign-in.
-  const row = connected.locator(".settings-provider-row").filter({ hasText: "Foo" })
-  await expect(row.getByRole("button", { name: "Disconnect", exact: true })).toHaveCount(0)
-  await row.getByRole("button", { name: "Models", exact: true }).click()
-
-  await expect(trigger).toHaveAttribute("aria-expanded", "true")
-  await expect(trigger).toBeFocused()
-
-  const search = settings.getByRole("searchbox", { name: "Search models", exact: true })
-  await search.pressSequentially("gemini")
-  await expect(search).toHaveValue("gemini")
-  await expect(settings.getByRole("switch", { name: "Managed Gemini", exact: true })).toBeVisible()
-})
-
-test("roles: experiment enables Roles page to assign a subagent model with effort and reset it", async ({ page }) => {
-  const patches: unknown[] = []
-
-  const { settings } = await open(page, {
-    provider: {
-      all: [
-        {
-          id: "anthropic",
-          name: "Anthropic",
-          models: {
-            "claude-haiku-4-5": {
-              id: "claude-haiku-4-5",
-              name: "Claude Haiku 4.5",
-              limit: { context: 200_000 },
-              variants: { low: {}, high: {} },
-            },
-          },
-        },
-      ],
-      connected: ["anthropic"],
-      default: {},
-    },
-    configEntries: [
-      {
-        type: "document",
-        path: "/home/test/.config/opencode/opencode.jsonc",
-        info: { agents: { reviewer: { mode: "subagent", description: "Reviews pull requests" } } },
-      },
-      { type: "directory", path: "/home/test/.config/opencode" },
-    ],
-  })
-
-  page.on("request", (request) => {
-    if (request.method() === "PATCH" && new URL(request.url()).pathname === "/api/experimental/config") {
-      patches.push(request.postDataJSON())
-    }
-  })
-
-  await expect(settings.getByRole("tab", { name: "Roles", exact: true })).toHaveCount(0)
-  await settings.getByRole("tab", { name: "Experimental", exact: true }).click()
-  await settings.locator('[data-action="settings-model-roles"] [data-slot="switch-control"]').click()
-  await settings.getByRole("tab", { name: "Roles", exact: true }).click()
-
-  const explore = settings.getByRole("button", { name: /^Model for Explore subagent:/ })
-  await expect(explore).toHaveAccessibleName("Model for Explore subagent: Same as session")
-  await expect(settings.getByRole("button", { name: /^Model for reviewer subagent:/ })).toHaveAccessibleName(
-    "Model for reviewer subagent: Same as session",
-  )
-  await expect(settings.getByRole("button", { name: /^Title generation model:/ })).toHaveAccessibleName(
-    "Title generation model: Automatic",
-  )
-
-  await explore.click()
-  const dialog = page.getByRole("dialog", { name: "Select model", exact: true })
-  await dialog.getByRole("combobox", { name: "Search models", exact: true }).fill("Claude Haiku 4.5")
-  const lowVariant = dialog.getByRole("menuitemradio", { name: "low", exact: true })
-  await expect(lowVariant).toBeVisible()
-  await lowVariant.click()
-
-  await expect(dialog).toHaveCount(0)
-  await expect(explore).toHaveAccessibleName("Model for Explore subagent: Anthropic / Claude Haiku 4.5 low")
-  await expect.poll(() => patches).toEqual([{ agents: { explore: { model: "anthropic/claude-haiku-4-5#low" } } }])
-
-  const resetExplore = settings.getByRole("button", { name: "Reset Explore subagent model", exact: true })
-  await resetExplore.focus()
-  await page.keyboard.press("Enter")
-
-  await expect(resetExplore).toHaveCount(0)
-  await expect(explore).toHaveAccessibleName("Model for Explore subagent: Same as session")
-  await expect(explore).toBeFocused()
-  await expect
-    .poll(() => patches)
-    .toEqual([
-      { agents: { explore: { model: "anthropic/claude-haiku-4-5#low" } } },
-      { agents: { explore: { model: null } } },
-    ])
-})
-
-test("roles: Settings Search reveal on Explore stays highlighted after global config loads", async ({ page }) => {
-  const { settings } = await open(page, {
-    configEntries: [
-      {
-        type: "document",
-        path: "/home/test/.config/opencode/opencode.jsonc",
-        info: {
-          agents: {
-            reviewer: {
-              mode: "subagent",
-              description: "Reviews pull requests",
-            },
-          },
-        },
-      },
-      { type: "directory", path: "/home/test/.config/opencode" },
-    ],
-  })
-
-  await settings.getByRole("tab", { name: "Experimental", exact: true }).click()
-  await settings.locator('[data-action="settings-model-roles"] [data-slot="switch-control"]').click()
-
-  const configHold = await holdRoute(page, /\/api\/config(\?|$)/, { method: "GET" })
-  const search = settings.getByRole("combobox", { name: "Search", exact: true })
-  await search.click()
-  await search.fill("Explore")
-
-  await settings.getByRole("option", { name: /Explore/ }).click()
-  await configHold.arrived
-
-  const exploreRow = settings
-    .locator('[data-component="settings-row"]')
-    .filter({ has: page.locator('[data-action="settings-subagent-model-explore"]') })
-
-  await expect(exploreRow).toHaveAttribute("data-search-target", "row")
-  const handle = await exploreRow.elementHandle()
-
-  configHold.release()
-  await expect(settings.getByRole("button", { name: /^Model for reviewer subagent:/ })).toBeVisible()
-  expect(await handle?.evaluate((node) => node.isConnected)).toBe(true)
-  await expect(exploreRow).toHaveAttribute("data-search-target", "row")
-})
-
 test("the add server dialog keeps focus above fullscreen settings", async ({ page }) => {
   await mockRemoteServer(page, { directory: "/remote/settings-demo" })
   const { settings } = await open(page)
@@ -2999,6 +1754,50 @@ test("the Side tabs interface mode switches to vertical tabs and survives reload
   await expect(page.locator('[data-slot="titlebar-tabs"]')).toHaveCount(0)
 })
 
+for (const row of ["configured", "disabled", "failure"] as const) {
+  test(`project LSPs: ${row}`, async ({ page }) => {
+    const { settings } = await open(page)
+    await openProject(page)
+    await settings.getByRole("tab", { name: "Extensions", exact: true }).click()
+    const state = { fail: row === "failure" }
+    const gate = Promise.withResolvers<void>()
+    await page.route(
+      (url) => url.pathname === "/api/config",
+      async (route) => {
+        await gate.promise
+
+        if (state.fail) return route.fulfill({ status: 404, json: {} })
+        await route.fulfill({ json: row === "disabled" ? [{ type: "document", info: { lsp: false } }] : lsp })
+      },
+    )
+    const requested = page.waitForRequest((request) => new URL(request.url()).pathname === "/api/config")
+    await settings.getByRole("tab", { name: "LSPs", exact: true }).click()
+    expect(new URL((await requested).url()).searchParams.get("location[directory]")).toBe(directory)
+    const panel = settings.getByRole("tabpanel", { name: "LSPs", exact: true })
+    await expect(panel.getByText("Loading", { exact: true })).toBeVisible()
+    gate.resolve()
+
+    if (row === "disabled") {
+      await expect(panel.getByText("Language servers disabled", { exact: true })).toBeVisible()
+      await expect(panel.locator(".project-settings-extension-row")).toHaveCount(0)
+
+      return
+    }
+
+    if (row === "failure") {
+      await expect(panel.getByText("Could not load language server configuration", { exact: true })).toBeVisible()
+      state.fail = false
+      await panel.getByRole("button", { name: "Retry", exact: true }).click()
+    }
+
+    const rows = panel.locator(".project-settings-extension-row")
+    await expect(rows.filter({ hasText: "typescript" })).toContainText("Disabled in config")
+    await expect(rows.filter({ hasText: "typescript" })).toContainText(".ts, .tsx")
+    await expect(rows.filter({ hasText: "rust" })).toContainText("Enabled in config")
+    await expect(panel.getByRole("switch")).toHaveCount(0)
+  })
+}
+
 test("settings lines its sidebar and content up with Home's columns", async ({ page }) => {
   await mockWorkspace(page, { name: "SettingsAlign", sessions: [] })
   await page.goto("/")
@@ -3068,33 +1867,27 @@ for (const viewport of [
     }
 
     const pages = [
+      "Profile",
       "Preferences",
       "Appearance",
       "Notifications",
-      "Shortcuts",
       "Projects",
       "Worktrees",
-      "Providers",
       "Models",
       "Extensions",
       "Server",
-      "About",
     ]
 
     for (const [index, name] of pages.entries()) {
       if (viewport.width >= 816) await settings.getByRole("tab", { name, exact: true }).click()
 
       if (viewport.width < 816) {
-        await settings.getByRole("button", { name: pages[Math.max(0, index - 1)], exact: true }).click()
+        // The selector button names the current page; the first page opens it from the default (Preferences).
+        await settings.getByRole("button", { name: index === 0 ? "Preferences" : pages[index - 1], exact: true }).click()
         await page.getByRole("menuitemradio", { name, exact: true }).click()
       }
 
-      if (name === "About") await expect(panel.getByText("Released under the MIT License")).toBeVisible()
-
-      if (name !== "About")
-        await expect(
-          panel.getByRole("heading", { name: name === "Shortcuts" ? "Keyboard shortcuts" : name, exact: true }),
-        ).toBeVisible()
+      await expect(panel.getByRole("heading", { name, exact: true })).toBeVisible()
 
       if (name === "Worktrees") {
         const last = settings.getByText("Workspace 12 session", { exact: true })

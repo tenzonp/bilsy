@@ -115,8 +115,10 @@ export function SettingsProfile() {
   } as const
 
   return (
-    <Show
-      when={configured}
+    <div class="settings-tab-body flex flex-col gap-6">
+      <h2 class="settings-tab-title">{language.t("settings.tab.profile")}</h2>
+      <Show
+        when={configured}
       fallback={
         <p class="text-[13px] leading-[var(--line-height-base)] text-v2-text-text-muted" role="status">
           {language.t("settings.profile.unconfigured")}
@@ -239,6 +241,7 @@ export function SettingsProfile() {
           </Show>
         </Show>
       </Show>
-    </Show>
+      </Show>
+    </div>
   )
 }
