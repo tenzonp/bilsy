@@ -1,6 +1,7 @@
 import { canHoldProjectRoute, type SettingsServerAvailability } from "./servers/machine"
 
 export type SettingsRootTab =
+  | "profile"
   | "general"
   | "appearance"
   | "notifications"
@@ -22,14 +23,7 @@ declare const pluginTab: unique symbol
 export type SettingsPluginTab = string & { readonly [pluginTab]: true }
 
 /** Root pages that show one server's settings: the selected server, or the default one. */
-export type SettingsServerTab =
-  | "projects"
-  | "workspaces"
-  | "providers"
-  | "models"
-  | "roles"
-  | "secrets"
-  | "extensions"
+export type SettingsServerTab = "projects" | "workspaces" | "providers" | "models" | "roles" | "secrets" | "extensions"
 
 export type SettingsProjectTab = "general" | "workspaces" | "extensions"
 
@@ -55,6 +49,7 @@ export type SettingsHostView = ({ type: "root"; tab: SettingsRootTab; server?: s
 export type SettingsTransientView = Pick<SettingsView, "target" | "searchActivation">
 
 const rootTabs: Record<SettingsRootTab, true> = {
+  profile: true,
   general: true,
   appearance: true,
   notifications: true,

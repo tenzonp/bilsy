@@ -10,6 +10,7 @@ import type { LocalProject } from "@/shell/state/layout"
 import { DialogServer } from "@/servers/connect/dialog"
 import { LocationProvider } from "@/workspaces/location"
 import { SettingsGeneral } from "./general/general"
+import { SettingsProfile } from "./profile/profile"
 import { SettingsAppearance } from "./appearance/appearance"
 import { experimentalSettingsAvailable, SettingsExperimental } from "./experimental/experimental"
 import { SettingsKeybinds } from "./keybinds/keybinds"
@@ -41,6 +42,7 @@ import { PluginSettingsPages } from "@/runtime/plugin/settings-page-view"
 import "@/settings/settings.css"
 
 const rootClientTabs = [
+  { value: "profile", icon: pageIcons.profile, label: "settings.tab.profile" },
   { value: "general", icon: pageIcons.general, label: "settings.tab.preferences" },
   { value: "appearance", icon: pageIcons.appearance, label: "settings.general.section.appearance" },
   { value: "notifications", icon: pageIcons.notifications, label: "settings.tab.notifications" },
@@ -225,8 +227,7 @@ function RootSettings() {
 
   const visibleServerTabs = createMemo(() =>
     serverTabs.filter(
-      (item) =>
-        (item.value !== "roles" || settings.general.modelRoles()) && (item.value !== "secrets" || envSecrets()),
+      (item) => (item.value !== "roles" || settings.general.modelRoles()) && (item.value !== "secrets" || envSecrets()),
     ),
   )
 
@@ -276,6 +277,9 @@ function RootSettings() {
       onBack={() => surface.close()}
       onChange={change}
     >
+      <SettingsPanel value="profile">
+        <SettingsProfile />
+      </SettingsPanel>
       <SettingsPanel value="general">
         <SettingsGeneral />
       </SettingsPanel>
