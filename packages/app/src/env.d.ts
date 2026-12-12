@@ -9,6 +9,8 @@ interface ImportMetaEnv {
   readonly VITE_OPENCODE_VERSION?: string
   /** Server the connect screen points at when no server is saved yet, for hosted deployments. */
   readonly VITE_OPENCODE_DEFAULT_SERVER_URL?: string
+  /** Locks the UI to one provider's models/integrations (for example `deepseek`). Absent means no lock. */
+  readonly VITE_OPENCODE_LOCKED_PROVIDER?: string
 
   /** Supabase project URL for web sign-in; pair with the publishable key below. Absent means sign-in is disabled. */
   readonly VITE_SUPABASE_URL?: string

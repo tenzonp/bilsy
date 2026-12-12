@@ -54,6 +54,7 @@ import {
   isSessionNotFoundError,
   type SessionPromptInput,
 } from "../promise"
+import { applyLockedProvider } from "./locked-provider"
 import { createStore, produce, reconcile } from "solid-js/store"
 import type { SessionInbox } from "@opencode/schema/session-inbox"
 import { batch, createEffect, createMemo, createSignal, onCleanup } from "solid-js"
@@ -1714,8 +1715,9 @@ export function createData(config: CreateDataInput) {
         return sync.run(`location.${field}:${id}`, async () => {
           const response = await load(locationQuery(location))
           const key = locationKey(response.location)
-          publish(key, response.data)
-          if (options?.alias && key !== id) publish(id, response.data)
+          const value = applyLockedProvider(field, response.data) as LocationData[Field]
+          publish(key, value)
+          if (options?.alias && key !== id) publish(id, value)
         })
       },
       invalidate: (ref?: LocationRef) => sync.invalidate(`location.${field}:${locationKey(ref ?? defaultLocation())}`),

@@ -22,3 +22,9 @@ services:
         sync: false
       - key: VITE_SUPABASE_ANON_KEY
         sync: false
+      # DeepSeek-only deployment: the key is read from the environment by the
+      # native provider; the UI lock is baked in at build time.
+      - key: DEEPSEEK_API_KEY
+        sync: false
+      - key: VITE_OPENCODE_LOCKED_PROVIDER
+        value: deepseek
