@@ -53,6 +53,18 @@ tailscale serve --bg http://localhost:4096
 
 Tailscale gives you an `https://<machine>.<tailnet>.ts.net` address with a valid certificate, reachable only by your tailnet devices, and the API is still gated by Supabase tokens. Add that origin to Supabase's redirect allowlist before using OAuth buttons.
 
+## Browser automation (local installs)
+
+[browse](https://github.com/anomalyco/browse) lets the agent drive your real Chrome/Chromium (or Firefox): open tabs in the background, read pages, click, type, screenshot, and hand tabs back to you for logins/2FA. It is an MCP server plus a browser extension, installed once per machine:
+
+```bash
+curl -fsSL https://opencode.ai/browse/install | bash
+```
+
+That installs the `browse` binary, adds the MCP entry to your OpenCode config (`mcp.servers.browse`), and opens the Chrome Web Store page. Add the extension there, then re-run `browse install` (or `browse pair`) to pair it — the new `browse` tools (`navigate`, `snapshot`, `click`, `screenshot`, …) appear in OpenCode after its MCP servers reload. Verify any time with `browse status`.
+
+Browse is a **local** integration: the relay must stay on loopback (or a private network such as Tailscale/WireGuard via `browse install --remote`). Do not expose the relay on the public internet — for the Render-hosted backend above, use a local OpenCode install for browsing and the deployed one for server-side work.
+
 ## Security checklist
 
 - `OPENCODE_SUPABASE_URL` is set (server logs `server listening on …` and no `server password` line).
