@@ -1,0 +1,18 @@
+# Terminate HTTPS here and forward everything to the backend, which serves
+# the web app and the API from one origin. Set DOMAIN to the public hostname
+# (DNS A/AAAA record pointing at this host); Caddy obtains and renews the
+# Let's Encrypt certificate automatically.
+{
+	auto_https on
+}
+
+{$DOMAIN:localhost} {
+	encode gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+	}
+
+	reverse_proxy backend:4096
+}

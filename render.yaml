@@ -1,0 +1,24 @@
+# Render Blueprint: one locked web service (web app + API, same origin).
+# Apply from the Render Dashboard (New -> Blueprint) pointing at this repo,
+# or let an MCP/CLI-connected agent plan and apply it after your approval.
+# Free plan by request: no persistent disk, so sessions/history reset on
+# redeploy or restart. Switch to a paid plan + disk (see deploy/README.md)
+# when the data must survive.
+services:
+  - type: web
+    name: opencode-backend
+    runtime: docker
+    dockerfilePath: ./deploy/Dockerfile.backend
+    dockerContext: .
+    plan: free
+    region: singapore
+    envVars:
+      # Your Supabase project URL. Set it in the Dashboard when prompted;
+      # without it the server falls back to minted-password mode.
+      - key: OPENCODE_SUPABASE_URL
+        sync: false
+      # Baked into the web build at Docker build time (public values only).
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false

@@ -1,0 +1,32 @@
+# Production image: builds the web app, then runs the backend from source.
+# The backend serves the built app at its own origin and gates /api/* behind
+# Supabase Bearer auth when OPENCODE_SUPABASE_URL is set (see README.md).
+FROM oven/bun:1
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends git ripgrep ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /repo
+COPY . .
+
+RUN bun install --frozen-lockfile
+
+# Public Supabase values, baked into the web build. Safe to expose: the
+# publishable key only identifies the project, and tokens are verified
+# against the project's public JWKS. Never put a secret/service-role key here.
+ARG VITE_SUPABASE_URL=""
+ARG VITE_SUPABASE_ANON_KEY=""
+ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL \
+    VITE_SUPABASE_ANON_KEY=$VITE_SUPABASE_ANON_KEY
+
+RUN bun run --cwd packages/app build
+
+# Persisted state (database, config, logs) lives under $HOME; point it at a
+# volume or Render persistent disk mounted at /var/data.
+ENV HOME=/var/data
+
+EXPOSE 4096
+
+# Render sets $PORT; everywhere else defaults to 4096.
+CMD ["sh", "-c", "exec bun run --cwd packages/cli src/index.ts serve --hostname 0.0.0.0 --port ${PORT:-4096}"]

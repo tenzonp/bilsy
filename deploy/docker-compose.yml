@@ -1,0 +1,38 @@
+services:
+  backend:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.backend
+      args:
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:?set VITE_SUPABASE_URL in deploy/.env.production}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:?set VITE_SUPABASE_ANON_KEY in deploy/.env.production}
+    environment:
+      # Required: without it the server falls back to minted-password mode.
+      OPENCODE_SUPABASE_URL: ${OPENCODE_SUPABASE_URL:?set OPENCODE_SUPABASE_URL in deploy/.env.production}
+      HOME: /var/data
+    volumes:
+      - opencode-data:/var/data
+    # Internal only: no published port. All public traffic enters via Caddy.
+    expose:
+      - "4096"
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN to your public hostname in deploy/.env.production}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  opencode-data:
+  caddy-data:
+  caddy-config:
