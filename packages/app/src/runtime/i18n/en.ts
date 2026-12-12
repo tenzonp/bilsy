@@ -68,6 +68,8 @@ export const dict = {
   "automations.placeholder": "Summarize open PRs every weekday at 9 AM",
   "automations.empty.cta": "Create an automation",
   "automations.action": "Action",
+  "automations.view.diagram": "Diagram",
+  "automations.view.code": "Code",
   "automations.fixPrompt": "Fix the failing automation “{{name}}” ({{id}}).",
   "automations.fixPromptWithError": "Fix the failing automation “{{name}}” ({{id}}).\n\nError:\n{{error}}",
   "voice.call": "Call",

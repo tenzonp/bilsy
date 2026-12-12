@@ -72,6 +72,7 @@ test.each(modeCases.map((entry, index) => ({ ...entry, index })))("Playwright us
     VITE_OPENCODE_SERVER_PORT: built ? "4321" : "4322",
     VITE_SUPABASE_URL: "https://supabase.example.test",
     VITE_SUPABASE_ANON_KEY: "e2e-publishable-key",
+    VITE_OPENCODE_LOCKED_PROVIDER: "",
   })
 })
 

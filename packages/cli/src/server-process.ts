@@ -85,6 +85,7 @@ const processEffect = Effect.fnUntraced(function* (options: Options) {
       const { start } = yield* Effect.promise(() => import("@opencode/server/process"))
       const environmentPassword = yield* Env.password
       const supabaseUrl = yield* Env.supabaseUrl
+      const supabaseAllowlist = yield* Env.supabaseAllowlist
       // Keep the lease credential out of the environment inherited by tools.
       if (options.mode === "stdio") {
         delete process.env.OPENCODE_PASSWORD
@@ -117,6 +118,7 @@ const processEffect = Effect.fnUntraced(function* (options: Options) {
           cors: options.cors ?? config.cors,
           password,
           supabaseUrl,
+          supabaseAllowlist,
           pty: { handoff },
           simulation: truthy(process.env.OPENCODE_SIMULATE),
           database: {

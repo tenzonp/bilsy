@@ -87,8 +87,8 @@ test("supabase bearer tokens verify against the project JWKS and fail closed", a
     expect(ServerAuth.required(config)).toBe(true)
     expect(ServerAuth.required({ password: Option.none(), username: "opencode" })).toBe(false)
 
-    const sign = (overrides: { audience?: string; expires?: string } = {}) =>
-      new SignJWT({ role: "authenticated" })
+    const sign = (overrides: { audience?: string; expires?: string; email?: string } = {}) =>
+      new SignJWT({ role: "authenticated", ...(overrides.email ? { email: overrides.email } : {}) })
         .setProtectedHeader({ alg: "ES256", kid: "test-key" })
         .setIssuer(`${url}/auth/v1`)
         .setAudience(overrides.audience ?? "authenticated")
@@ -106,6 +106,12 @@ test("supabase bearer tokens verify against the project JWKS and fail closed", a
     expect(await verify("not-a-jwt")).toBe(false)
     // Without a configured project, no token passes.
     expect(await verify(await sign(), { password: Option.some("secret"), username: "opencode" })).toBe(false)
+
+    // An allowlist closes the server to named accounts only (case-insensitive on the email claim).
+    const locked = { ...config, supabaseAllowlist: ["GeetxTeam@gmail.com"] }
+    expect(await verify(await sign({ email: "geetxteam@gmail.com" }), locked)).toBe(true)
+    expect(await verify(await sign({ email: "someone-else@example.com" }), locked)).toBe(false)
+    expect(await verify(await sign(), locked)).toBe(false)
   } finally {
     jwks.stop(true)
   }

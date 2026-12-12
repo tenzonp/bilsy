@@ -18,6 +18,11 @@ export type Info = {
    * allowlist. Unset means Bearer tokens are not accepted.
    */
   readonly supabaseUrl?: Option.Option<string>
+  /**
+   * When non-empty, only Supabase tokens whose `email` claim is listed (case-insensitive) are accepted. This is what
+   * makes a deployment closed to named accounts instead of any signed-in user. Unset or empty means any valid token.
+   */
+  readonly supabaseAllowlist?: ReadonlyArray<string>
 }
 
 // RFC 6265bis caps browser cookie Max-Age at 400 days.
@@ -25,12 +30,12 @@ export const SESSION_COOKIE_SECONDS = 400 * 24 * 60 * 60
 export const FILE_TICKET_TTL_SECONDS = 60 * 60
 
 export class Config extends Context.Service<Config, Info>()("@opencode/ServerAuthConfig") {
-  static configLayer(input: Pick<Info, "password" | "supabaseUrl">) {
+  static configLayer(input: Pick<Info, "password" | "supabaseUrl" | "supabaseAllowlist">) {
     return Layer.succeed(this, this.of({ ...input, username: "opencode" }))
   }
 
   static get layer() {
-    return this.configLayer({ password: Option.none(), supabaseUrl: Option.none() })
+    return this.configLayer({ password: Option.none(), supabaseUrl: Option.none(), supabaseAllowlist: [] })
   }
 }
 
@@ -72,7 +77,13 @@ export function verifySupabaseToken(token: string, config: Info) {
     try: () => jwtVerify(token, jwks, { issuer: `${url}/auth/v1`, audience: "authenticated" }),
     catch: (error) => (error instanceof Error ? error : new Error(String(error))),
   }).pipe(
-    Effect.map((result) => typeof result.payload.sub === "string" && result.payload.sub !== ""),
+    Effect.map((result) => {
+      if (typeof result.payload.sub !== "string" || result.payload.sub === "") return false
+      const allowlist = config.supabaseAllowlist ?? []
+      if (allowlist.length === 0) return true
+      const email = result.payload.email
+      return typeof email === "string" && allowlist.some((entry) => entry.toLowerCase() === email.toLowerCase())
+    }),
     Effect.catch(() => Effect.succeed(false)),
   )
 }

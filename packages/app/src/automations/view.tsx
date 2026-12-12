@@ -3,7 +3,7 @@ import { Icon } from "@opencode/ui/icon"
 import { Loader } from "@opencode/ui/loader"
 import { Tooltip } from "@opencode/ui/tooltip"
 import { Predicate } from "effect"
-import { createMemo, For, Match, Show, Switch, type JSX } from "solid-js"
+import { createMemo, createSignal, For, Match, Show, Switch, type JSX } from "solid-js"
 import { useLanguage } from "@/runtime/i18n/language"
 import { CodeSurface, CopyPathButton, HighlightedCode } from "./code-block"
 import { formatDate, relativeTime, statusLabel, triggerTimeSpan } from "./format"
@@ -46,10 +46,7 @@ export function AutomationListRow(props: {
       class="group flex w-full shrink-0 items-start gap-2 rounded-[6px] px-1.5 py-1.5 text-start text-v2-text-text-muted transition-colors hover:bg-v2-background-bg-layer-01 hover:text-v2-text-text-base focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-v2-border-border-focus data-[state=active]:bg-v2-background-bg-layer-03 data-[state=active]:text-v2-text-text-base"
     >
       <span class="relative inline-flex size-4 shrink-0 items-center justify-center">
-        <Show
-          when={!props.running}
-          fallback={<Loader class="size-3.5 shrink-0" />}
-        >
+        <Show when={!props.running} fallback={<Loader class="size-3.5 shrink-0" />}>
           <Icon
             name={icon()}
             class="shrink-0 text-v2-icon-icon-muted transition-colors group-hover:text-v2-icon-icon-base group-data-[state=active]:text-v2-icon-icon-base"
@@ -70,9 +67,7 @@ export function AutomationListRow(props: {
         </Show>
       </span>
       <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-        <bdi class="min-w-0 truncate text-[13px] leading-4 font-[440] tracking-[-0.04px]">
-          {row().name}
-        </bdi>
+        <bdi class="min-w-0 truncate text-[13px] leading-4 font-[440] tracking-[-0.04px]">{row().name}</bdi>
         <span class="truncate text-[11px] leading-[14px] tracking-[-0.02px] text-v2-text-text-faint transition-colors group-data-[state=active]:text-v2-text-text-muted">
           <bdi>{props.entry.trigger}</bdi>
         </span>
@@ -179,6 +174,76 @@ export function AutomationInspector(props: {
     }
   }
 
+  const [mode, setMode] = createSignal<"diagram" | "code">("diagram")
+
+  const triggerIcon = () => {
+    switch (row().trigger.type) {
+      case "every":
+        return "refresh" as const
+      case "cron":
+        return "calendar" as const
+      case "event":
+        return "terminal" as const
+      case "at":
+        return "clock" as const
+    }
+  }
+
+  const actionIcon = () => {
+    switch (row().action.type) {
+      case "shell":
+        return "terminal" as const
+      case "code":
+        return "code" as const
+      case "prompt":
+        return "speech-bubble" as const
+    }
+  }
+
+  const flowDiagram = () => (
+    <div class="automation-flow" aria-label={t("automations.view.diagram")}>
+      <div class="automation-flow-node">
+        <div class="automation-flow-node-head">
+          <Icon name={triggerIcon()} class="size-3.5 shrink-0" />
+          <span>{t("automations.when")}</span>
+        </div>
+        <p class="automation-flow-node-body">
+          <bdi>{props.entry.trigger}</bdi>
+        </p>
+        <Show when={next()}>
+          {(at) => (
+            <p class="automation-flow-node-sub">
+              {t("automations.nextRunLabel")} <span>{relativeWithDate(at)}</span>
+            </p>
+          )}
+        </Show>
+      </div>
+      <div class="automation-flow-connector" aria-hidden="true">
+        <span class="automation-flow-line" />
+        <Icon name="chevron-down" class="size-3.5" />
+      </div>
+      <div class="automation-flow-node">
+        <div class="automation-flow-node-head">
+          <Icon name={actionIcon()} class="size-3.5 shrink-0" />
+          <span>{t("automations.action")}</span>
+        </div>
+        <div class="automation-flow-node-body">{action().summary}</div>
+        <p class="automation-flow-preview" dir="auto">
+          {action().body}
+        </p>
+      </div>
+      <p class="automation-flow-meta">
+        <Show when={row().lastRunAt} fallback={<span>{t("automations.neverRun")}</span>}>
+          {(at) => (
+            <span>
+              {t("automations.lastRun")} <span>{relativeWithDate(at)}</span>
+            </span>
+          )}
+        </Show>
+      </p>
+    </div>
+  )
+
   const timeWithZone = (text: () => string) => (
     <Tooltip placement="top" value={row().tz} class="!inline-flex">
       <span class="cursor-default text-v2-text-text-base underline decoration-dotted decoration-v2-border-border-strong underline-offset-[3px]">
@@ -187,9 +252,7 @@ export function AutomationInspector(props: {
     </Tooltip>
   )
 
-  const relativeWithDate = (at: () => number) => (
-    <time>{relativeTime(at(), language)}</time>
-  )
+  const relativeWithDate = (at: () => number) => <time>{relativeTime(at(), language)}</time>
 
   const live = () => row().status === "active" && !!event()
 
@@ -229,10 +292,7 @@ export function AutomationInspector(props: {
       {/* Header: 15px title + 13px status & inline schedule/trigger with divider */}
       <header class="flex items-start justify-between gap-6 border-b-[0.5px] border-v2-border-border-base pb-6">
         <div class="min-w-0 flex-1">
-          <h2
-            dir="auto"
-            class="truncate text-[15px] leading-5 font-[560] tracking-[-0.13px] text-v2-text-text-base"
-          >
+          <h2 dir="auto" class="truncate text-[15px] leading-5 font-[560] tracking-[-0.13px] text-v2-text-text-base">
             {row().name}
           </h2>
           <p class="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[13px] leading-5 font-[440] tracking-[-0.04px] text-v2-text-text-muted">
@@ -261,10 +321,7 @@ export function AutomationInspector(props: {
             <Show
               when={!event()}
               fallback={
-                <Show
-                  when={eventFilterTooltip()}
-                  fallback={<bdi class="break-words">{props.entry.trigger}</bdi>}
-                >
+                <Show when={eventFilterTooltip()} fallback={<bdi class="break-words">{props.entry.trigger}</bdi>}>
                   {(filter) => (
                     <Tooltip
                       placement="top"
@@ -322,25 +379,23 @@ export function AutomationInspector(props: {
           class="flex items-start justify-between gap-4 rounded-[8px] bg-v2-background-bg-layer-01 px-4 py-3.5 shadow-[inset_0_0_0_0.5px_var(--v2-border-border-muted)]"
         >
           <div class="min-w-0 flex-1 text-[13px] leading-5 tracking-[-0.04px]">
-              <div class="font-[530] text-v2-state-fg-danger">
-                {row().status === "paused" ? statusLabel(row(), t) : t("automations.lastRunFailed")}
-                <Show when={row().lastRunAt}>
-                  {(at) => (
-                    <span class="font-[440] text-v2-text-text-muted"> · {relativeTime(at(), language)}</span>
-                  )}
-                </Show>
-              </div>
-              <Show when={row().lastOutput}>
-                {(output) => (
-                  <pre
-                    data-scrollable
-                    dir="ltr"
-                    class="m-0 mt-1.5 max-h-32 overflow-auto whitespace-pre-wrap break-words font-mono text-[12px] leading-5 text-v2-text-text-muted select-text"
-                  >
-                    {output()}
-                  </pre>
-                )}
+            <div class="font-[530] text-v2-state-fg-danger">
+              {row().status === "paused" ? statusLabel(row(), t) : t("automations.lastRunFailed")}
+              <Show when={row().lastRunAt}>
+                {(at) => <span class="font-[440] text-v2-text-text-muted"> · {relativeTime(at(), language)}</span>}
               </Show>
+            </div>
+            <Show when={row().lastOutput}>
+              {(output) => (
+                <pre
+                  data-scrollable
+                  dir="ltr"
+                  class="m-0 mt-1.5 max-h-32 overflow-auto whitespace-pre-wrap break-words font-mono text-[12px] leading-5 text-v2-text-text-muted select-text"
+                >
+                  {output()}
+                </pre>
+              )}
+            </Show>
           </div>
 
           <div class="flex shrink-0 items-center gap-2">
@@ -356,47 +411,73 @@ export function AutomationInspector(props: {
         </div>
       </Show>
 
-      {/* Action section — single label */}
-      <SubjectSection title={t("automations.action")} description={action().summary}>
-        <CodeSurface copyText={action().body}>
-          <Switch>
-            <Match when={action().type === "prompt"}>
-              <div
-                data-scrollable
-                dir="auto"
-                class="max-h-64 overflow-auto whitespace-pre-wrap break-words px-3.5 py-[10px] pe-10 text-[13px] leading-5 text-v2-text-text-base select-text"
-              >
-                {action().body}
-              </div>
-            </Match>
+      {/* Diagram first: the flow, then its code; Run now stays in the header either way. */}
+      <div class="flex items-center gap-1">
+        <Button
+          type="button"
+          variant={mode() === "diagram" ? "neutral" : "ghost-muted"}
+          size="small"
+          aria-pressed={mode() === "diagram"}
+          onClick={() => setMode("diagram")}
+        >
+          {t("automations.view.diagram")}
+        </Button>
+        <Button
+          type="button"
+          variant={mode() === "code" ? "neutral" : "ghost-muted"}
+          size="small"
+          aria-pressed={mode() === "code"}
+          onClick={() => setMode("code")}
+        >
+          {t("automations.view.code")}
+        </Button>
+      </div>
+      <Switch>
+        <Match when={mode() === "diagram"}>{flowDiagram()}</Match>
+        <Match when={mode() === "code"}>
+          {/* Action section — single label */}
+          <SubjectSection title={t("automations.action")} description={action().summary}>
+            <CodeSurface copyText={action().body}>
+              <Switch>
+                <Match when={action().type === "prompt"}>
+                  <div
+                    data-scrollable
+                    dir="auto"
+                    class="max-h-64 overflow-auto whitespace-pre-wrap break-words px-3.5 py-[10px] pe-10 text-[13px] leading-5 text-v2-text-text-base select-text"
+                  >
+                    {action().body}
+                  </div>
+                </Match>
 
-            <Match when={action().type === "shell"}>
-              <pre
-                data-scrollable
-                dir="ltr"
-                class="m-0 max-h-64 overflow-auto whitespace-pre-wrap break-words px-3.5 py-[10px] pe-10 font-mono text-[13px] leading-5 font-[440] tracking-[-0.04px] text-v2-text-text-base select-text"
-              >
-                {action().body}
-              </pre>
-            </Match>
+                <Match when={action().type === "shell"}>
+                  <pre
+                    data-scrollable
+                    dir="ltr"
+                    class="m-0 max-h-64 overflow-auto whitespace-pre-wrap break-words px-3.5 py-[10px] pe-10 font-mono text-[13px] leading-5 font-[440] tracking-[-0.04px] text-v2-text-text-base select-text"
+                  >
+                    {action().body}
+                  </pre>
+                </Match>
 
-            <Match when={action().type === "code"}>
-              <HighlightedCode code={action().body} lang="javascript" />
-            </Match>
-          </Switch>
-        </CodeSurface>
-      </SubjectSection>
-
-      {/* Arguments section (separate from Code Mode block) */}
-      <Show when={action().args}>
-        {(argsJson) => (
-          <SubjectSection title={t("automations.args")} description={t("automations.argsHint")}>
-            <CodeSurface copyText={argsJson()}>
-              <HighlightedCode code={argsJson()} lang="json" />
+                <Match when={action().type === "code"}>
+                  <HighlightedCode code={action().body} lang="javascript" />
+                </Match>
+              </Switch>
             </CodeSurface>
           </SubjectSection>
-        )}
-      </Show>
+
+          {/* Arguments section (separate from Code Mode block) */}
+          <Show when={action().args}>
+            {(argsJson) => (
+              <SubjectSection title={t("automations.args")} description={t("automations.argsHint")}>
+                <CodeSurface copyText={argsJson()}>
+                  <HighlightedCode code={argsJson()} lang="json" />
+                </CodeSurface>
+              </SubjectSection>
+            )}
+          </Show>
+        </Match>
+      </Switch>
 
       {/* Last output (shown only when there's output and not already in the failure card) */}
       <Show when={!failed() ? row().lastOutput : undefined}>

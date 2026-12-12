@@ -87,9 +87,11 @@ test("inspects event and timer automations and manages the selected row", async 
   await expect(detail).toContainText("Weekdays at 9:00 AM")
   await page.getByRole("button", { name: /Release health watch/ }).click()
   await expect(detail.getByRole("heading", { name: "Release health watch" })).toBeVisible()
-  await expect(detail.getByText("deployment.finished from deployments", { exact: true })).toBeVisible()
+  await expect(
+    detail.getByLabel("Diagram").getByText("deployment.finished from deployments", { exact: true }),
+  ).toBeVisible()
   await expect(detail.getByText("release-runner-03")).toHaveCount(0)
-  await detail.getByText("deployment.finished from deployments", { exact: true }).hover()
+  await detail.locator("header").getByText("deployment.finished from deployments", { exact: true }).hover()
   await expect(page.getByRole("tooltip")).toContainText('environment = "staging"')
   await expect(detail.getByText("Next run")).toHaveCount(0)
   await expect(
@@ -107,7 +109,7 @@ test("inspects event and timer automations and manages the selected row", async 
   await detail.getByRole("button", { name: "Delete", exact: true }).click()
   await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click()
   await expect(page.getByRole("button", { name: /Release health watch/ })).toHaveCount(0)
-  await expect(detail.getByText("Next run")).toBeVisible()
+  await expect(detail.getByText("Next run", { exact: true })).toBeVisible()
   await expect(detail.getByRole("button", { name: "Release planning" })).toBeVisible()
   await expect(detail.getByRole("button", { name: "Release notes" })).toBeVisible()
   await page.getByRole("button", { name: /Nightly smoke test/ }).click()

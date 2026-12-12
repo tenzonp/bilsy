@@ -79,6 +79,7 @@ export const start = Effect.fn("ServerProcess.start")(function* <E, R>(
   const app = dispatch(
     password ? Option.some(password) : Option.none(),
     options.supabaseUrl ? Option.some(options.supabaseUrl) : Option.none(),
+    options.supabaseAllowlist ?? [],
     status,
     application,
     machinesFlag,
@@ -214,6 +215,7 @@ function addressInUse(error: unknown) {
 function dispatch(
   password: Option.Option<string>,
   supabaseUrl: Option.Option<string>,
+  supabaseAllowlist: ReadonlyArray<string>,
   status: Status.Interface,
   application: Ref.Ref<Option.Option<App>>,
   machinesFlag: Ref.Ref<Effect.Effect<boolean>>,
@@ -221,7 +223,7 @@ function dispatch(
   urls: () => ReadonlyArray<string>,
   tmp: string,
 ): App {
-  const auth = ServerAuth.Config.of({ password, username: "opencode", supabaseUrl })
+  const auth = ServerAuth.Config.of({ password, username: "opencode", supabaseUrl, supabaseAllowlist })
   return Effect.gen(function* () {
     const request = yield* HttpServerRequest.HttpServerRequest
     const url = rawRequestURL(request.url)

@@ -62,6 +62,7 @@ const HttpListenerOptions = Schema.Struct({
   port: Schema.optional(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0), Schema.isLessThanOrEqualTo(65_535))),
   password: Schema.optional(Schema.String),
   supabaseUrl: Schema.optional(Schema.String),
+  supabaseAllowlist: Schema.optional(Schema.Array(Schema.String)),
   cors: Schema.optional(Schema.Array(Schema.String)),
 })
 

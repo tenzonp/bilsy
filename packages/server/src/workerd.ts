@@ -75,6 +75,8 @@ export interface Options {
   readonly password?: string
   /** Accepts Supabase access tokens as Bearer credentials, verified against this project's JWKS. */
   readonly supabaseUrl?: string
+  /** When set, only Supabase tokens whose email is listed (case-insensitive) are accepted. */
+  readonly supabaseAllowlist?: string[]
   /** Extra browser origins allowed to call the API across sites, on top of localhost and opencode.ai. */
   readonly cors?: ServerOptions["cors"]
   /** Inline opencode config content (JSON), same as `ServerOptions.config.content`. */
@@ -159,6 +161,7 @@ export function serverOptions(options: Options): ServerOptions {
     app: options.app,
     password: options.password,
     supabaseUrl: options.supabaseUrl,
+    supabaseAllowlist: options.supabaseAllowlist,
     cors: options.cors,
     fs: { filewatcher: false },
     // Durable event history is how a turn orphaned by eviction is recovered:

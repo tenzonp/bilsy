@@ -56,6 +56,8 @@ export default defineConfig({
           // The sign-in panel needs a project to talk to; specs stub it at this origin (`mockSupabaseAuth`).
           VITE_SUPABASE_URL: "https://supabase.example.test",
           VITE_SUPABASE_ANON_KEY: "e2e-publishable-key",
+          // A developer's local .env.local must not lock the e2e build to one provider.
+          VITE_OPENCODE_LOCKED_PROVIDER: "",
         },
       },
   use: {

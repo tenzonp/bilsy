@@ -17,6 +17,18 @@ export const password = Config.Redacted("OPENCODE_PASSWORD").pipe(
 // service-role key here.
 export const supabaseUrl = Config.String("OPENCODE_SUPABASE_URL").pipe(Config.withDefault(undefined))
 
+// Comma-separated Supabase emails allowed to use this server when OPENCODE_SUPABASE_URL is set. Empty means any
+// signed-in user. This is what closes a deployment to named accounts.
+export const supabaseAllowlist = Config.String("OPENCODE_SUPABASE_ALLOWLIST").pipe(
+  Config.map((value) =>
+    value
+      .split(",")
+      .map((entry) => entry.trim())
+      .filter(Boolean),
+  ),
+  Config.withDefault(undefined),
+)
+
 export function session() {
   return Object.fromEntries(
     Object.entries(process.env).filter(

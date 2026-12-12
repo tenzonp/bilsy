@@ -143,6 +143,7 @@ export function createRoutes(
   return makeRoutes(
     options.password ? Option.some(options.password) : Option.none(),
     options.supabaseUrl ? Option.some(options.supabaseUrl) : Option.none(),
+    options.supabaseAllowlist ?? [],
     options,
     serviceURLs,
     overrides,
@@ -164,6 +165,7 @@ export function createEmbeddedRoutes(
   return makeRoutes(
     Option.none(),
     Option.none(),
+    [],
     options,
     () => [],
     instances ? [Instance.node.replace(instances), ...overrides] : overrides,
@@ -173,12 +175,13 @@ export function createEmbeddedRoutes(
 function makeRoutes(
   password: Option.Option<string>,
   supabaseUrl: Option.Option<string>,
+  supabaseAllowlist: ReadonlyArray<string>,
   options: EmbeddedRoutesOptions,
   serviceURLs: () => ReadonlyArray<string>,
   // Runtime-profile replacements (e.g. workerd) applied after the standard set, so later entries win.
   overrides: LayerNode.Replacements,
 ) {
-  const auth = ServerAuth.Config.configLayer({ password, supabaseUrl })
+  const auth = ServerAuth.Config.configLayer({ password, supabaseUrl, supabaseAllowlist })
   // Code Mode `opencode://` fetches go straight to this router, set once the router below is built. They carry the
   // server's own credential, added here after the script handed the request over, so the script never sees it.
   const credential = Option.map(password, (value) => `Basic ${Base64.encode(`opencode:${value}`)}`)
