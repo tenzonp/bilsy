@@ -80,7 +80,7 @@ export function getProjectAvatarSource(id?: string, icon?: { color?: string; url
 
   if (icon?.color) return undefined
 
-  if (id && OPENCODE_PROJECT_IDS.has(id)) return "https://opencode.ai/favicon.svg"
+  if (id && OPENCODE_PROJECT_IDS.has(id)) return "/wynsa.svg"
 
   return icon?.url
 }
@@ -187,10 +187,7 @@ export function ProjectAvatar(props: ProjectAvatarProps) {
         <Show
           when={split.src}
           fallback={
-            <Show
-              when={generated()}
-              fallback={<span data-slot="project-avatar-initial">{first(split.fallback)}</span>}
-            >
+            <Show when={generated()} fallback={<span data-slot="project-avatar-initial">{first(split.fallback)}</span>}>
               {(key) => <GeneratedAvatar seed={key()} />}
             </Show>
           }

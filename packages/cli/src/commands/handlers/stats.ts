@@ -112,13 +112,7 @@ export function renderStats(stats: SessionStatsInfo, options: RenderOptions) {
   const lines = details
     ? [style(`${options.label} · ${options.scope}`, "2", options.color)]
     : empty
-      ? [
-          heading,
-          "",
-          style("no activity in this range", "2", options.color),
-          "",
-          style("opencode.ai", "2", options.color),
-        ]
+      ? [heading, "", style("no activity in this range", "2", options.color), "", style("Wynsa", "2", options.color)]
       : [
           heading,
           "",
@@ -128,7 +122,7 @@ export function renderStats(stats: SessionStatsInfo, options: RenderOptions) {
           `${metricCount(stats.prompts, "prompt", options.color)} · ${metricCount(stats.steps, "step", options.color)} · ${metricCount(totalTokens, "token", options.color)}`,
           `${toolSummary} · ${metricCount(stats.activeDays, "active day", options.color)} · best streak ${style(stats.streak.toString(), primary, options.color)} day${stats.streak === 1 ? "" : "s"}`,
           "",
-          style("opencode.ai", "2", options.color),
+          style("Wynsa", "2", options.color),
         ]
 
   if (options.cost) lines.push(...(lines.length > 0 ? [""] : []), ...renderCost(stats))
