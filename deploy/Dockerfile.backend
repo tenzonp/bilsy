@@ -4,8 +4,18 @@
 FROM oven/bun:1
 
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends git ripgrep ca-certificates \
+  && apt-get install -y --no-install-recommends git ripgrep ca-certificates firefox-esr \
+  && ln -s /usr/bin/firefox-esr /usr/local/bin/firefox \
   && rm -rf /var/lib/apt/lists/*
+
+# Autonomous server-side browsing: browse drives a dedicated headless Firefox
+# profile over WebDriver BiDi — no extension and no pairing for end users.
+# The relay stays on loopback inside this container; agents reach it through
+# the MCP server configured in deploy/opencode.json. Firefox is started
+# lazily on first use (`browse firefox --headless`) so idle memory stays low.
+RUN curl -fsSL https://opencode.ai/browse/install | bash \
+  && test -x /root/.local/bin/browse
+ENV OPENCODE_BROWSER_TOOLS=plain
 
 WORKDIR /repo
 COPY . .

@@ -63,7 +63,9 @@ curl -fsSL https://opencode.ai/browse/install | bash
 
 That installs the `browse` binary, adds the MCP entry to your OpenCode config (`mcp.servers.browse`), and opens the Chrome Web Store page. Add the extension there, then re-run `browse install` (or `browse pair`) to pair it — the new `browse` tools (`navigate`, `snapshot`, `click`, `screenshot`, …) appear in OpenCode after its MCP servers reload. Verify any time with `browse status`.
 
-Browse is a **local** integration: the relay must stay on loopback (or a private network such as Tailscale/WireGuard via `browse install --remote`). Do not expose the relay on the public internet — for the Render-hosted backend above, use a local OpenCode install for browsing and the deployed one for server-side work.
+The production image also ships browse for **server-side autonomous browsing**: it drives a dedicated headless Firefox profile (`browse firefox --headless`, WebDriver BiDi — no extension, no pairing, nothing for end users to install). The MCP entry is baked into `deploy/opencode.json`, the relay stays on the container's loopback, and Firefox starts lazily on first use. Two caveats: a headless Firefox tab needs a few hundred MB of RAM (the free Render plan may OOM the browser tab under load — a paid plan is the comfortable home for this), and the dedicated profile's cookies/logins live on the service filesystem, so they reset with the disk tier (ephemeral on free, persistent with the paid disk).
+
+For a browser on your own machine instead, browse is a **local** integration: the relay must stay on loopback (or a private network such as Tailscale/WireGuard via `browse install --remote`). Do not expose the relay on the public internet.
 
 ## Security checklist
 

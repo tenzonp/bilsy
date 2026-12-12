@@ -1,4 +1,16 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "deepseek/deepseek-flash"
+  "model": "deepseek/deepseek-flash",
+  "mcp": {
+    "servers": {
+      "browse": {
+        "type": "local",
+        "command": ["/root/.local/bin/browse", "mcp", "--tools", "plain"],
+        "pool": true,
+        "environment": {
+          "OPENCODE_BROWSER_TOOLS": "plain"
+        }
+      }
+    }
+  }
 }
