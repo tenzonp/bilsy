@@ -676,6 +676,47 @@ test("adding a project to a signed-out server signs in again, then continues at 
   await expect(picker.getByText("Unable to read this folder")).toHaveCount(0)
 })
 
+test("a server with no projects creates its first project folder on the server and opens a session in it", async ({
+  page,
+}) => {
+  const writes: { path: string; directory: string; body: string }[] = []
+  const created: ReturnType<typeof project>[] = []
+  await mockOpenCodeServer(page, {
+    server: REMOTE_SERVER,
+    directory: "/remote",
+    project: project({ id: "proj_remote", directory: "/remote" }),
+    projects: () => created,
+    provider: NO_PROVIDER,
+    sessions: [],
+    pageMessages: () => ({ items: [] }),
+    fileList: () => [],
+    onFileWrite: (write) => {
+      writes.push(write)
+      // Resolving the written folder registers its project, as the real server does.
+      created.push(project({ id: "proj_created", directory: `${write.directory}/projects/my-app` }))
+    },
+  })
+  await seed(page, { servers: [REMOTE_SERVER], tabs: [] })
+  await page.goto("/")
+
+  await page
+    .locator("[data-home-row]")
+    .filter({ hasText: "127.0.0.1:4097" })
+    .getByRole("button", { name: "Add project", exact: true })
+    .click()
+  const dialog = page.getByRole("dialog", { name: "New project on server" })
+  await dialog.getByLabel("Project name", { exact: true }).fill("My App")
+  await dialog.getByRole("button", { name: "Create project", exact: true }).click()
+
+  await expect(dialog).toBeHidden()
+  expect(writes).toEqual([expect.objectContaining({ path: "projects/my-app/README.md", body: "# My App\n" })])
+
+  const createdRow = page.locator("[data-home-row]").filter({ hasText: "my-app" })
+  await expect(createdRow).toBeVisible()
+  await createdRow.locator('[data-action="home-project-new-session"]').click()
+  await expect(page.locator('[data-component="composer-editor"]')).toBeEditable({ timeout: APP_READY_TIMEOUT })
+})
+
 test("a server whose saved password changes works with the new password", async ({ page }) => {
   const accepted = { password: "old-password" }
   await mockOpenCodeServer(page, {

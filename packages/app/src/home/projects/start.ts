@@ -1,4 +1,3 @@
-import { useLanguage } from "@/runtime/i18n/language"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
 import { useGlobal } from "@/runtime/server/runtime"
 import type { Project } from "@/runtime/server/types"
@@ -8,8 +7,8 @@ import { useLayout } from "@/shell/state/layout"
 import { tabKey, useTabs } from "@/shell/tabs/tabs"
 import { tabProjectDirectory } from "@/shell/tabs/project-sessions"
 import { pathKey } from "@/workspaces/path-key"
-import { useDirectoryPicker } from "@/workspaces/selection/picker"
 import { createProjectActions } from "./actions"
+import { useCreateProjectOnServer } from "./create"
 
 type StartTarget =
   | { type: "loading"; connection?: ServerConnection.Any; project?: undefined }
@@ -25,11 +24,9 @@ export function useProjectStart() {
 
   const settings = useSettingsSurface()
 
-  const language = useLanguage()
-
   const tabs = useTabs()
 
-  const picker = useDirectoryPicker()
+  const createOnServer = useCreateProjectOnServer()
 
   const actions = createProjectActions()
 
@@ -97,13 +94,13 @@ export function useProjectStart() {
       return true
     }
 
-    picker({
+    // A server with no projects cannot be browsed into one that makes sense, so seeding it starts by creating the
+    // folder on the server itself; existing folders stay one click away inside that dialog.
+    createOnServer({
       server: conn,
-      title: language.t("session.new.project.add"),
-      onSelect(result) {
-        const directory = Array.isArray(result) ? result[0] : result
-
-        if (directory) void global.serverCtx(server)?.projects.add(directory)
+      onCreated(directory) {
+        void global.serverCtx(server)?.projects.add(directory)
+        void tabs.newDraft({ server, directory, draftID })
       },
     })
 

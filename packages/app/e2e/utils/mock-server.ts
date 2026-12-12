@@ -1253,7 +1253,9 @@ function mockHandlers(
             const path = new URL(ctx.request.url, "http://localhost").searchParams.get("path") ?? ""
             write({ path, directory, body: new TextDecoder().decode(ctx.payload) })
 
-            return { location: location(config, directory), data: { path } }
+            // The real write resolves an absolute path; a relative one is under the requested location.
+            const absolute = path.startsWith("/") || /^[a-zA-Z]:[\\/]/.test(path) ? path : `${directory}/${path}`
+            return { location: location(config, directory), data: { path: absolute } }
           })
         },
         shell: (ctx) =>

@@ -12,6 +12,7 @@ import { Schema } from "effect"
 import { Persistence } from "@/runtime/persistence/schema"
 import type { HomeController } from "../model"
 import { createProjectActions } from "./actions"
+import { useCreateProjectOnServer } from "./create"
 import type { HomeAutomationsEntry } from "./view"
 
 export type HomeProjectsUtility = { settings: () => void; help: () => void; automations?: HomeAutomationsEntry }
@@ -25,6 +26,8 @@ export function createHomeProjectsController(home: HomeController, options?: { a
   const platform = usePlatform()
 
   const pickDirectory = useDirectoryPicker()
+
+  const createOnServer = useCreateProjectOnServer()
 
   const language = useLanguage()
 
@@ -43,6 +46,16 @@ export function createHomeProjectsController(home: HomeController, options?: { a
   )
 
   function choose(conn: ServerConnection.Any) {
+    // A server with no projects yet gets a newly created folder instead of a browser over its (empty) home.
+    if (home.project.forServer(conn).length === 0) {
+      createOnServer({
+        server: conn,
+        onCreated: (directory) => home.project.add(conn, [directory]),
+      })
+
+      return
+    }
+
     pickDirectory({
       server: conn,
       title: language.t("command.project.open"),
