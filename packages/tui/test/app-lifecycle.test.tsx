@@ -2012,7 +2012,7 @@ test("free usage limit offers OpenCode Go once per 24h, transitions Subscribe to
   await setup.waitForFrame((frame) => frame.includes("Free limit reached"))
   const upsell = setup.captureCharFrame()
   expect(upsell).toContain("OpenCode Go gives you reliable access")
-  expect(upsell).toContain("▀▀▀▀ ▀▀▀▀")
+  expect(upsell).toContain("▀▀   ▀▀")
   expect(upsell).toContain("opencode.ai/go")
   expect(upsell).toContain("don't show again")
   expect(upsell).toContain("dismiss")

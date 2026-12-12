@@ -80,7 +80,9 @@ export function SettingsAbout(props: { active: boolean }) {
     const attempt = effect.attempt
     // Plain-HTTP LAN origins have no `navigator.clipboard`; `writeClipboard` falls back to a selected textarea there.
     void Promise.try(() =>
-      platform.writeClipboardText ? platform.writeClipboardText(effect.text).then(() => true) : writeClipboard(effect.text),
+      platform.writeClipboardText
+        ? platform.writeClipboardText(effect.text).then(() => true)
+        : writeClipboard(effect.text),
     ).then(
       (written) => dispatchCopy({ type: written ? "copy.succeeded" : "copy.failed", attempt }),
       () => dispatchCopy({ type: "copy.failed", attempt }),
@@ -148,6 +150,8 @@ export function SettingsAbout(props: { active: boolean }) {
       </div>
 
       <AnimatedWordmark active={props.active} />
+
+      <p>{language.t("settings.about.developedBy")}</p>
 
       <div class="settings-about-credits">
         <p>{language.rich("settings.about.writtenByNames", { names: language.list(writerCredits()) })}</p>

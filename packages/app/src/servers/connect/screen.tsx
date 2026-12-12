@@ -1,6 +1,6 @@
 import { createEffect, Show } from "solid-js"
 import { Button } from "@opencode/ui/button"
-import { Wordmark } from "@opencode/ui/wordmark"
+import { Mark } from "@opencode/ui/logo"
 import { useLanguage } from "@/runtime/i18n/language"
 import { createServerConnectController } from "./controller"
 import { DEFAULT_SERVER_URL } from "./machine"
@@ -63,8 +63,9 @@ export function ConnectServerForm(props: { form: ReturnType<typeof createServerC
     <main data-component="connect-server" class="server-connect-page" aria-labelledby="server-connect-title">
       <div class="server-connect-card">
         <aside class="server-connect-hero">
-          <div class="server-connect-brand" role="img" aria-label="OpenCode">
-            <Wordmark muted={false} />
+          <div class="server-connect-brand">
+            <Mark />
+            <span>{language.t("brand.name")}</span>
           </div>
           <div class="server-connect-hero-copy">
             <p>{language.t("server.connect.hero.eyebrow")}</p>

@@ -588,6 +588,8 @@ export const dict = {
   "dialog.server.add.button": "Add server",
   "dialog.server.add.name": "Server name (optional)",
   "dialog.server.add.namePlaceholder": "Localhost",
+  "brand.name": "Wynsa",
+  "settings.about.developedBy": "Developed by Beyond Intelligence Labs",
   "server.connect.title": "Connect to a server",
   "server.connect.description": "Sign in to continue.",
   "server.connect.button": "Connect",

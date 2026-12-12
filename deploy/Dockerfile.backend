@@ -37,7 +37,8 @@ RUN bun run --cwd packages/app build
 # This deployment is DeepSeek-only: default model from the baked config, and
 # the API key arrives from the environment (DEEPSEEK_API_KEY) at runtime.
 COPY deploy/opencode.json /etc/opencode/opencode.json
-ENV OPENCODE_CONFIG_DIR=/etc/opencode
+ENV OPENCODE_CONFIG_DIR=/etc/opencode \
+    OPENCODE_CLIENT=wynsa
 
 # Persisted state (database, config, logs) lives under $HOME; point it at a
 # volume or Render persistent disk mounted at /var/data.

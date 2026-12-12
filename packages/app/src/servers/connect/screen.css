@@ -39,7 +39,17 @@
   }
 
   .server-connect-brand {
-    width: 132px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.02px;
+
+    svg {
+      width: 28px;
+      height: 28px;
+    }
   }
 
   .server-connect-hero-copy {
