@@ -28,6 +28,10 @@ export type ProfileView = {
   readonly memberSince: string
 }
 
+function planOf(value: string | undefined): ProfilePlan {
+  return value === "ultimate" || value === "team" ? value : "free"
+}
+
 export function profileView(input: {
   readonly email: string
   readonly name?: string | null
@@ -51,7 +55,7 @@ export function profileView(input: {
     name,
     email: row?.email ?? input.email,
     initials,
-    plan: row?.plan === "ultimate" ? "ultimate" : row?.plan === "team" ? "team" : "free",
+    plan: planOf(row?.plan),
     credits: row?.credits ?? 0,
     creditsUsed: row?.credits_used ?? 0,
     memberSince: input.createdAt ?? row?.created_at ?? "",

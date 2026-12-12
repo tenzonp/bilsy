@@ -94,14 +94,13 @@ export function SettingsProfile() {
 
   const value = (text: string) => <span class="font-medium">{text}</span>
 
-  const planLabel = (plan: ProfilePlan) =>
-    language.t(
-      plan === "ultimate"
-        ? "settings.profile.plan.ultimate"
-        : plan === "team"
-          ? "settings.profile.plan.team"
-          : "settings.profile.plan.free",
-    )
+  const planKeys = {
+    free: "settings.profile.plan.free",
+    team: "settings.profile.plan.team",
+    ultimate: "settings.profile.plan.ultimate",
+  } as const
+
+  const planLabel = (plan: ProfilePlan) => language.t(planKeys[plan])
 
   const planAvatarBg = {
     free: "var(--v2-background-bg-layer-02)",
