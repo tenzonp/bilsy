@@ -646,7 +646,8 @@ test("adding a project to a signed-out server signs in again, then continues at 
   // The saved server rejects the old credential; the new sign-in token belongs to the saved address.
   const paired = "http://127.0.0.1:4098"
   await mockSupabaseAuth(page, { email: "user@example.com", password: "correct-password", accessToken: "e2e-token" })
-  await mockRemoteServer(page, { name: "Remote", password: "old-password" })
+  const writes: { path: string; directory: string; body: string }[] = []
+  await mockRemoteServer(page, { name: "Remote", password: "old-password", onFileWrite: (write) => writes.push(write) })
   await mockOpenCodeServer(page, {
     server: paired,
     directory: "/remote/paired",
@@ -656,6 +657,7 @@ test("adding a project to a signed-out server signs in again, then continues at 
     pageMessages: () => ({ items: [] }),
     fileList: () => [],
     password: "e2e-token",
+    onFileWrite: (write) => writes.push(write),
   })
   await openHome(page, { fileList: () => [] })
   const remote = page.locator("[data-home-row]").filter({ hasText: "Remote" })
@@ -670,10 +672,12 @@ test("adding a project to a signed-out server signs in again, then continues at 
   await expect(editor.getByText("Signed in: user@example.com", { exact: true })).toBeVisible()
   await editor.getByRole("button", { name: "Save", exact: true }).click()
 
-  // The folder picker reads the paired address; the removed one would reject the request.
-  const picker = page.getByRole("dialog").filter({ has: page.getByRole("button", { name: "Select folder" }) })
-  await expect(picker.getByRole("button", { name: "Select folder", exact: true })).toBeEnabled()
-  await expect(picker.getByText("Unable to read this folder")).toHaveCount(0)
+  // The interrupted add-project action resumes on the paired server as a fresh project folder created there.
+  const create = page.getByRole("dialog", { name: "New project on server" })
+  await create.getByLabel("Project name", { exact: true }).fill("My App")
+  await create.getByRole("button", { name: "Create project", exact: true }).click()
+  await expect(create).toBeHidden()
+  expect(writes).toEqual([expect.objectContaining({ path: "projects/my-app/README.md", body: "# My App\n" })])
 })
 
 test("a server with no projects creates its first project folder on the server and opens a session in it", async ({

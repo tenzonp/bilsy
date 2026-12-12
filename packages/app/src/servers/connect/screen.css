@@ -4,53 +4,84 @@
   min-height: 0;
   width: 100%;
   overflow: auto;
-  padding: max(48px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
-    max(32px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
-  background: var(--v2-background-bg-base);
+  align-items: center;
+  justify-content: center;
+  padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+  background: color-mix(in oklab, var(--v2-text-text-faint) 16%, var(--v2-background-bg-deep));
   color: var(--v2-text-text-base);
 
-  .server-connect-content {
+  .server-connect-card {
+    display: grid;
+    grid-template-columns: minmax(280px, 1fr) minmax(320px, 1.08fr);
+    width: min(100%, 880px);
+    overflow: hidden;
+    border: 1px solid var(--v2-border-border-base);
+    border-radius: 20px;
+    background: var(--v2-background-bg-layer-01);
+    box-shadow: 0 24px 64px rgb(0 0 0 / 0.14);
+  }
+
+  .server-connect-hero {
     display: flex;
     flex-direction: column;
-    width: min(100%, 360px);
-    margin: auto;
-    gap: 16px;
+    justify-content: space-between;
+    gap: 48px;
+    min-height: 560px;
+    padding: 28px;
+    background:
+      radial-gradient(120% 80% at 78% 8%, rgb(255 255 255 / 0.35), transparent 55%),
+      linear-gradient(
+        158deg,
+        color-mix(in oklab, var(--v2-background-bg-deep) 48%, var(--v2-avatar-bg-orange) 52%),
+        color-mix(in oklab, var(--v2-avatar-bg-orange) 82%, var(--v2-background-bg-deep))
+      );
   }
 
   .server-connect-brand {
-    width: 160px;
-    margin-inline: auto;
-    margin-block-end: 16px;
+    width: 132px;
   }
 
-  header {
-    text-align: center;
-    margin-block-end: 16px;
-  }
-
-  h1 {
-    font-size: 20px;
-    line-height: 28px;
-    font-weight: 530;
-    margin-block-end: 8px;
-  }
-
-  p {
-    font-size: 13px;
-    line-height: var(--line-height-base);
-    color: var(--v2-text-text-muted);
-  }
-
-  .server-connect-form {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-  }
-
-  .server-connect-field {
+  .server-connect-hero-copy {
     display: flex;
     flex-direction: column;
     gap: 8px;
+
+    p {
+      font-size: 13px;
+      line-height: var(--line-height-compact);
+      color: var(--v2-text-text-muted);
+    }
+
+    .server-connect-hero-title {
+      font-size: 26px;
+      line-height: 1.25;
+      font-weight: 560;
+      color: var(--v2-text-text-base);
+    }
+  }
+
+  .server-connect-main {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+    padding: 44px 40px;
+    min-width: 0;
+  }
+
+  .auth-asterisk {
+    color: var(--v2-avatar-border-orange);
+  }
+
+  .auth-screen-title {
+    font-size: 26px;
+    line-height: 1.25;
+    font-weight: 600;
+  }
+
+  [data-component="text-input-v2"] {
+    width: 100%;
   }
 
   label {
@@ -59,28 +90,29 @@
     font-weight: 530;
   }
 
-  [data-component="text-input-v2"] {
-    width: 100%;
-    height: 44px;
-  }
-
-  [data-slot="text-input-v2-input"] {
-    font-size: 16px;
-    line-height: 24px;
-  }
-
-  button {
-    min-height: 44px;
-    width: 100%;
-  }
-
-  /* Quiet inline actions in the sign-in panel (mode toggle, sign out) are not full-width actions. */
+  /* Quiet inline actions (mode toggle, sign out) are not full-width actions. */
   [data-variant="ghost-muted"] {
     min-height: 28px;
     width: auto;
   }
 
   .server-connect-error {
+    font-size: 13px;
+    line-height: var(--line-height-base);
     color: var(--v2-state-fg-danger);
+  }
+
+  @media (max-width: 760px) {
+    .server-connect-card {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .server-connect-hero {
+      display: none;
+    }
+
+    .server-connect-main {
+      padding: 32px 24px;
+    }
   }
 }

@@ -60,17 +60,20 @@ export function ConnectServerForm(props: { form: ReturnType<typeof createServerC
   })
 
   return (
-    <main data-component="connect-server" aria-labelledby="server-connect-title">
-      <div class="server-connect-content">
-        <div class="server-connect-brand" role="img" aria-label="OpenCode">
-          <Wordmark />
-        </div>
-        <header>
-          <h1 id="server-connect-title">{language.t("server.connect.title")}</h1>
-          <p>{language.t("server.connect.description")}</p>
-        </header>
-        <div class="server-connect-form">
+    <main data-component="connect-server" class="server-connect-page" aria-labelledby="server-connect-title">
+      <div class="server-connect-card">
+        <aside class="server-connect-hero">
+          <div class="server-connect-brand" role="img" aria-label="OpenCode">
+            <Wordmark muted={false} />
+          </div>
+          <div class="server-connect-hero-copy">
+            <p>{language.t("server.connect.hero.eyebrow")}</p>
+            <p class="server-connect-hero-title">{language.t("server.connect.hero.title")}</p>
+          </div>
+        </aside>
+        <section class="server-connect-main">
           <SupabaseAuthPanel
+            variant="screen"
             idPrefix="server-connect"
             disabled={view().disabled}
             onToken={(token) => form.dispatch({ type: "field.changed", field: "token", value: token ?? "" })}
@@ -80,16 +83,19 @@ export function ConnectServerForm(props: { form: ReturnType<typeof createServerC
               {view().error}
             </p>
           </Show>
-          <Button
-            type="button"
-            variant="contrast"
-            size="large"
-            disabled={!view().canSubmit}
-            onClick={() => form.dispatch({ type: "submitted" })}
-          >
-            {language.t(view().busy ? "dialog.server.add.checking" : "server.connect.button")}
-          </Button>
-        </div>
+          <Show when={view().draft.token}>
+            <Button
+              type="button"
+              variant="contrast"
+              size="large"
+              class="w-full"
+              disabled={!view().canSubmit}
+              onClick={() => form.dispatch({ type: "submitted" })}
+            >
+              {language.t(view().busy ? "dialog.server.add.checking" : "server.connect.button")}
+            </Button>
+          </Show>
+        </section>
       </div>
     </main>
   )
