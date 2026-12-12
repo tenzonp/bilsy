@@ -35,3 +35,6 @@ services:
         value: deepseek,opencode-go
       - key: OPENCODE_BROWSER_TOOLS
         value: plain
+      # App-connector MCP (the generic "apps" server in deploy/opencode.json).
+      - key: COMPOSIO_API_KEY
+        sync: false

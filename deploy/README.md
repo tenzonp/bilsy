@@ -67,6 +67,10 @@ The production image also ships browse for **server-side autonomous browsing**: 
 
 For a browser on your own machine instead, browse is a **local** integration: the relay must stay on loopback (or a private network such as Tailscale/WireGuard via `browse install --remote`). Do not expose the relay on the public internet.
 
+## App connectors (MCP)
+
+The baked server config (`deploy/opencode.json`) registers one generic remote MCP server named **`apps`** backed by a hosted app-connector session (all toolkits in one endpoint; the API key arrives via the `COMPOSIO_API_KEY` environment variable and is never committed). In the app it appears simply as **apps** under Settings → Extensions → MCP, with no provider branding. From any chat the agent can search the available app tools, start an OAuth connection for an app (the user approves in their browser), and then use that app's tools in-session. The session is deployment-wide, so connected accounts are shared by everyone who can use this backend — do not point it at personal accounts you would not share with the deployment's users. Rotate the key in the provider dashboard if it is ever exposed; redeploy after changing it.
+
 ## Security checklist
 
 - `OPENCODE_SUPABASE_URL` is set (server logs `server listening on …` and no `server password` line).

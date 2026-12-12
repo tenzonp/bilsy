@@ -10,6 +10,14 @@
         "environment": {
           "OPENCODE_BROWSER_TOOLS": "plain"
         }
+      },
+      "apps": {
+        "type": "remote",
+        "url": "https://backend.composio.dev/tool_router/trs_uxdPH64lR8fc/mcp",
+        "enabled": true,
+        "headers": {
+          "x-api-key": "{env:COMPOSIO_API_KEY}"
+        }
       }
     }
   }
