@@ -32,6 +32,6 @@ services:
       - key: DEEPSEEK_API_KEY
         sync: false
       - key: VITE_OPENCODE_LOCKED_PROVIDER
-        value: deepseek
+        value: deepseek,opencode-go
       - key: OPENCODE_BROWSER_TOOLS
         value: plain

@@ -8,11 +8,20 @@ export type ProfileRow = {
   readonly created_at: string
 }
 
+export type ProfilePlan = "free" | "team" | "ultimate"
+
+/** The plans this deployment grants from its own backend (stored on the profile row): free, team, and the top tier. */
+export const PROFILE_PLANS: ReadonlyArray<{ readonly id: ProfilePlan; readonly credits: number }> = [
+  { id: "free", credits: 100 },
+  { id: "team", credits: 10000 },
+  { id: "ultimate", credits: 100000 },
+]
+
 export type ProfileView = {
   readonly name: string
   readonly email: string
   readonly initials: string
-  readonly plan: "free" | "team"
+  readonly plan: ProfilePlan
   readonly credits: number
   readonly creditsUsed: number
   /** ISO timestamp the account was created, from Supabase Auth (the profile row's own time is only a fallback). */
@@ -42,7 +51,7 @@ export function profileView(input: {
     name,
     email: row?.email ?? input.email,
     initials,
-    plan: row?.plan === "team" ? "team" : "free",
+    plan: row?.plan === "ultimate" ? "ultimate" : row?.plan === "team" ? "team" : "free",
     credits: row?.credits ?? 0,
     creditsUsed: row?.credits_used ?? 0,
     memberSince: input.createdAt ?? row?.created_at ?? "",

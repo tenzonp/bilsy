@@ -24,6 +24,19 @@ describe("applyLockedProvider", () => {
     ])
   })
 
+  test("a comma list locks to several providers at once", () => {
+    expect(
+      applyLockedProvider(
+        "model",
+        [{ providerID: "openai" }, { providerID: "deepseek" }, { providerID: "opencode-go" }],
+        ["deepseek", "opencode-go"],
+      ),
+    ).toEqual([{ providerID: "deepseek" }, { providerID: "opencode-go" }])
+    expect(applyLockedProvider("model", [{ providerID: "opencode-go" }], "deepseek,opencode-go")).toEqual([
+      { providerID: "opencode-go" },
+    ])
+  })
+
   test("leaves other resources and non-arrays alone", () => {
     const shells = [{ id: "bash" }]
     expect(applyLockedProvider("shell", shells, "deepseek")).toBe(shells)

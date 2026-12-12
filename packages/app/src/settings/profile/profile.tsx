@@ -5,7 +5,7 @@ import { useLanguage } from "@/runtime/i18n/language"
 import { isSupabaseConfigured, supabaseAuth } from "@/runtime/server/supabase"
 import { SettingsList } from "../list"
 import { SettingsRow } from "../row"
-import { profileView, type ProfileRow } from "./model"
+import { PROFILE_PLANS, profileView, type ProfilePlan, type ProfileRow } from "./model"
 
 /**
  * The signed-in user's profile, read from the `profiles` table in Supabase (RLS lets a user read only their own
@@ -94,6 +94,27 @@ export function SettingsProfile() {
 
   const value = (text: string) => <span class="font-medium">{text}</span>
 
+  const planLabel = (plan: ProfilePlan) =>
+    language.t(
+      plan === "ultimate"
+        ? "settings.profile.plan.ultimate"
+        : plan === "team"
+          ? "settings.profile.plan.team"
+          : "settings.profile.plan.free",
+    )
+
+  const planAvatarBg = {
+    free: "var(--v2-background-bg-layer-02)",
+    team: "var(--v2-avatar-bg-orange)",
+    ultimate: "var(--v2-avatar-bg-yellow)",
+  } as const
+
+  const planAccent = {
+    free: "var(--v2-border-border-base)",
+    team: "var(--v2-avatar-border-orange)",
+    ultimate: "var(--v2-avatar-border-yellow)",
+  } as const
+
   return (
     <Show
       when={configured}
@@ -133,9 +154,8 @@ export function SettingsProfile() {
                     aria-hidden="true"
                     class="grid size-14 shrink-0 place-items-center rounded-full text-[18px] font-semibold"
                     style={{
-                      background:
-                        current().plan === "team" ? "var(--v2-avatar-bg-orange)" : "var(--v2-background-bg-layer-02)",
-                      color: current().plan === "team" ? "var(--v2-avatar-fg)" : "var(--v2-text-text-base)",
+                      background: planAvatarBg[current().plan],
+                      color: current().plan === "free" ? "var(--v2-text-text-base)" : "var(--v2-avatar-fg)",
                       border: "1px solid var(--v2-border-border-base)",
                     }}
                   >
@@ -149,15 +169,11 @@ export function SettingsProfile() {
                     <span
                       class="w-fit rounded-full border px-2 py-0.5 text-[12px] leading-[var(--line-height-compact)] font-medium"
                       style={{
-                        "border-color":
-                          current().plan === "team" ? "var(--v2-avatar-border-orange)" : "var(--v2-border-border-base)",
-                        color:
-                          current().plan === "team" ? "var(--v2-avatar-border-orange)" : "var(--v2-text-text-muted)",
+                        "border-color": planAccent[current().plan],
+                        color: current().plan === "free" ? "var(--v2-text-text-muted)" : planAccent[current().plan],
                       }}
                     >
-                      {language.t(
-                        current().plan === "team" ? "settings.profile.plan.team" : "settings.profile.plan.free",
-                      )}
+                      {planLabel(current().plan)}
                     </span>
                   </div>
                 </div>
@@ -178,11 +194,7 @@ export function SettingsProfile() {
                     title={language.t("settings.profile.plan")}
                     description={language.t("settings.profile.plan.description")}
                   >
-                    {value(
-                      language.t(
-                        current().plan === "team" ? "settings.profile.plan.team" : "settings.profile.plan.free",
-                      ),
-                    )}
+                    {value(planLabel(current().plan))}
                   </SettingsRow>
                   <SettingsRow
                     title={language.t("settings.profile.credits")}
@@ -197,6 +209,27 @@ export function SettingsProfile() {
                     {value(current().creditsUsed.toLocaleString())}
                   </SettingsRow>
                 </SettingsList>
+                <div class="flex flex-col gap-2">
+                  <p class="text-[13px] leading-[var(--line-height-compact)] font-medium">
+                    {language.t("settings.profile.plans.title")}
+                  </p>
+                  <SettingsList>
+                    {PROFILE_PLANS.map((plan) => (
+                      <SettingsRow
+                        title={planLabel(plan.id)}
+                        description={language.plural("settings.profile.plans.credits", plan.credits, {
+                          count: plan.credits.toLocaleString(),
+                        })}
+                      >
+                        {current().plan === plan.id ? (
+                          value(language.t("settings.profile.plan.current"))
+                        ) : (
+                          <span aria-hidden="true" />
+                        )}
+                      </SettingsRow>
+                    ))}
+                  </SettingsList>
+                </div>
                 <div>
                   <Button type="button" variant="neutral" onClick={() => void auth?.auth.signOut()}>
                     {language.t("settings.profile.signOut")}

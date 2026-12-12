@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { profileView, type ProfileRow } from "./model"
+import { PROFILE_PLANS, profileView, type ProfileRow } from "./model"
 
 const row = (input: Partial<ProfileRow> = {}): ProfileRow => ({
   email: "user@example.com",
@@ -43,7 +43,16 @@ describe("profileView", () => {
     })
   })
 
-  test("any plan other than team reads as free", () => {
+  test("any plan other than team or ultimate reads as free", () => {
     expect(profileView({ email: "a@b.co", row: row({ plan: "enterprise-ish" }) }).plan).toBe("free")
+    expect(profileView({ email: "a@b.co", row: row({ plan: "ultimate" }) }).plan).toBe("ultimate")
+  })
+
+  test("the deployment's plans ascend free, team, ultimate", () => {
+    expect(PROFILE_PLANS).toEqual([
+      { id: "free", credits: 100 },
+      { id: "team", credits: 10000 },
+      { id: "ultimate", credits: 100000 },
+    ])
   })
 })
