@@ -21,6 +21,7 @@
       },
       "editor": {
         "type": "local",
+        "enabled": false,
         "command": ["/usr/local/bin/clip", "mcp"],
         "environment": {
           "MAKEMYCLIP_FFMPEG_PATH": "/usr/bin/ffmpeg",
