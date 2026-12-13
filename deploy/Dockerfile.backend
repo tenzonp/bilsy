@@ -4,12 +4,16 @@
 FROM oven/bun:1
 
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends git ripgrep ca-certificates curl tar xz-utils firefox-esr ffmpeg \
-  && (apt-get install -y --no-install-recommends whisper.cpp-tools || apt-get install -y --no-install-recommends whisper-cpp) \
+  && apt-get install -y --no-install-recommends git ripgrep ca-certificates curl tar xz-utils firefox-esr ffmpeg build-essential cmake \
   && ln -s /usr/bin/firefox-esr /usr/local/bin/firefox \
-  && (command -v whisper-cli >/dev/null || ln -s "$(command -v whisper-cpp)" /usr/local/bin/whisper-cli) \
-  && test -x /usr/local/bin/whisper-cli \
   && rm -rf /var/lib/apt/lists/*
+
+# whisper.cpp is not packaged for Debian stable; build whisper-cli statically.
+RUN git clone --depth 1 https://github.com/ggml-org/whisper.cpp /tmp/whisper-src \
+  && cmake -S /tmp/whisper-src -B /tmp/whisper-src/build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DWHISPER_BUILD_SERVER=OFF -DWHISPER_BUILD_TESTS=OFF \
+  && cmake --build /tmp/whisper-src/build --target whisper-cli -j"$(nproc)" \
+  && install -m 0755 /tmp/whisper-src/build/bin/whisper-cli /usr/local/bin/whisper-cli \
+  && rm -rf /tmp/whisper-src
 
 # Autonomous server-side browsing: browse drives a dedicated headless Firefox
 # profile over WebDriver BiDi — no extension and no pairing for end users.
