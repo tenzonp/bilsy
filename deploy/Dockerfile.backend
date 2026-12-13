@@ -4,8 +4,11 @@
 FROM oven/bun:1
 
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends git ripgrep ca-certificates curl tar xz-utils firefox-esr \
+  && apt-get install -y --no-install-recommends git ripgrep ca-certificates curl tar xz-utils firefox-esr ffmpeg \
+  && (apt-get install -y --no-install-recommends whisper.cpp-tools || apt-get install -y --no-install-recommends whisper-cpp) \
   && ln -s /usr/bin/firefox-esr /usr/local/bin/firefox \
+  && (command -v whisper-cli >/dev/null || ln -s "$(command -v whisper-cpp)" /usr/local/bin/whisper-cli) \
+  && test -x /usr/local/bin/whisper-cli \
   && rm -rf /var/lib/apt/lists/*
 
 # Autonomous server-side browsing: browse drives a dedicated headless Firefox
@@ -16,6 +19,20 @@ RUN apt-get update \
 RUN curl -fsSL https://opencode.ai/browse/install | bash \
   && test -x /root/.local/bin/browse
 ENV OPENCODE_BROWSER_TOOLS=plain
+
+# Wynsa_Editor V1: the clip CLI (via Bun; its bin shim wants Node) plus the
+# bundled whisper model, so transcription/captions work offline on the server.
+ENV BUN_INSTALL=/usr/local/bun
+RUN bun add -g @makemyclip/editor \
+  && rm -f /usr/local/bun/bin/clip \
+  && printf '#!/bin/sh\nexec bun /usr/local/bun/install/global/node_modules/@makemyclip/editor/dist/cli.js "$@"\n' > /usr/local/bin/clip \
+  && chmod +x /usr/local/bin/clip \
+  && mkdir -p /usr/local/share/wynsa-editor \
+  && curl -fsSL https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin -o /usr/local/share/wynsa-editor/ggml-base.en.bin
+ENV PATH=/usr/local/bun/bin:$PATH \
+    MAKEMYCLIP_FFMPEG_PATH=/usr/bin/ffmpeg \
+    MAKEMYCLIP_WHISPER_MODEL=/usr/local/share/wynsa-editor/ggml-base.en.bin \
+    MAKEMYCLIP_WORKSPACE=/var/data/projects
 
 WORKDIR /repo
 COPY . .
@@ -37,6 +54,7 @@ RUN bun run --cwd packages/app build
 # This deployment is DeepSeek-only: default model from the baked config, and
 # the API key arrives from the environment (DEEPSEEK_API_KEY) at runtime.
 COPY deploy/opencode.json /etc/opencode/opencode.json
+COPY .opencode/skills/wynsa-editor-v1 /etc/opencode/skills/wynsa-editor-v1
 ENV OPENCODE_CONFIG_DIR=/etc/opencode \
     OPENCODE_CLIENT=wynsa
 

@@ -18,6 +18,15 @@
         "headers": {
           "x-api-key": "{env:COMPOSIO_API_KEY}"
         }
+      },
+      "editor": {
+        "type": "local",
+        "command": ["/usr/local/bin/clip", "mcp"],
+        "environment": {
+          "MAKEMYCLIP_FFMPEG_PATH": "/usr/bin/ffmpeg",
+          "MAKEMYCLIP_WHISPER_MODEL": "/usr/local/share/wynsa-editor/ggml-base.en.bin",
+          "MAKEMYCLIP_WORKSPACE": "/var/data/projects"
+        }
       }
     }
   }
