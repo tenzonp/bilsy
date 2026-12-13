@@ -83,17 +83,6 @@ export function SettingsNavigation(props: {
 
   let root: HTMLDivElement | undefined
 
-  // In the wide layout every page shares this scroller, so a newly opened page starts at its top. The scroll offset is
-  // DOM state, and a page opens from tabs, search, links between pages and history, so this follows the selected page
-  // instead of one event handler.
-  createEffect(
-    on(
-      () => props.value,
-      () => root?.scrollTo({ top: 0 }),
-      { defer: true },
-    ),
-  )
-
   // Each page renders its own header, so it is found again once the selected page has mounted.
   createEffect(
     on(
@@ -179,6 +168,7 @@ export function SettingsNavigation(props: {
               <span>{backLabel()}</span>
             </button>
           </Show>
+          <div class="settings-sidebar-title">{language.t("settings.title")}</div>
           <Show when={searchable()}>
             <SettingsSearch />
           </Show>

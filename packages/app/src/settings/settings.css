@@ -8,16 +8,12 @@
 .settings-screen {
   display: flex;
   flex: 1;
-  width: calc(100% - 2 * var(--shell-inline-inset, 8px));
+  width: 100%;
   min-width: 0;
   min-height: 0;
-  margin-inline: var(--shell-inline-inset, 8px);
-  margin-block: var(--shell-top-inset, 8px) var(--shell-bottom-inset, 8px);
   justify-content: center;
   overflow: hidden;
-  border-radius: 10px;
   background: var(--v2-background-bg-base);
-  box-shadow: var(--v2-elevation-raised);
   outline: none;
   container: settings-screen / inline-size;
 }
@@ -39,51 +35,56 @@
   > .settings-sidebar {
   min-height: 0;
   flex-shrink: 0;
-  width: 256px;
-  min-width: 256px;
-  padding-block: 50px 48px;
-  padding-inline-start: 0;
-  padding-inline-end: 12px;
-  border-inline-end: none;
-  background: transparent;
+  width: 288px;
+  min-width: 288px;
+  padding-block: 20px 16px;
+  padding-inline: 16px;
+  border-inline-end: 0.5px solid var(--v2-border-border-base);
+  background: var(--v2-background-bg-deep);
 }
 
 .settings-screen > .settings > .settings-content {
   display: flex;
   flex-direction: column;
   flex: 1;
+  width: 100%;
+  max-width: 960px;
   min-width: 0;
   min-height: 0;
-  max-width: 728px;
+  margin-inline: auto;
 }
 
 .settings-screen .settings-tab-header {
-  padding: 48px 0 0;
-}
-
-.settings-screen .settings-tab-body {
-  padding-inline: 0;
+  padding: 32px 40px 0;
 }
 
 .settings-nav {
   display: flex;
-  width: 240px;
+  width: 100%;
   max-width: 100%;
   height: 100%;
   flex-shrink: 0;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 .settings-nav > .settings-back {
-  margin-block-end: 28px;
+  margin-block-end: 4px;
+}
+
+.settings-sidebar-title {
+  padding-inline: 10px;
+  font-size: 16px;
+  font-weight: 640;
+  line-height: 24px;
+  color: var(--v2-text-text-base);
 }
 
 .settings-nav-groups {
   display: flex;
   width: 100%;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
   overflow-y: auto;
   min-height: 0;
 }
@@ -145,9 +146,9 @@
 
 .settings-nav-groups [data-slot="tabs-v2-trigger-wrapper"] {
   width: 100%;
-  height: 28px;
+  height: 34px;
   flex-shrink: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   color: var(--v2-text-text-muted);
   transition:
     background-color 120ms ease-in-out,
@@ -158,13 +159,14 @@
   width: 100%;
   height: 100%;
   justify-content: flex-start;
-  gap: 8px;
-  padding: 0 6px;
+  gap: 10px;
+  padding: 0 10px;
 }
 
 .settings-nav-groups [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected]) {
   background: var(--v2-background-bg-layer-03);
   color: var(--v2-text-text-base);
+  font-weight: 530;
 }
 
 @media (hover: hover) {
@@ -185,20 +187,22 @@
   display: flex;
   width: 100%;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
 .settings-nav-group-header {
   display: flex;
-  height: 28px;
+  min-height: 24px;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-inline: 6px;
+  padding-inline: 10px;
   border-radius: 4px;
-  color: var(--v2-text-text-muted);
-  font-size: 13px;
-  font-weight: 440;
+  color: var(--v2-text-text-faint);
+  font-size: 11px;
+  font-weight: 530;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   line-height: var(--line-height-compact);
 }
 
@@ -647,9 +651,9 @@
 }
 
 .settings-tab-title {
-  font-size: 15px;
+  font-size: 20px;
   font-weight: 640;
-  line-height: var(--line-height-base);
+  line-height: 28px;
   color: var(--v2-text-text-base);
 }
 
@@ -951,60 +955,17 @@
   max-width: 100%;
 }
 
-[data-component="tabs-v2"][data-variant="settings"][data-orientation="vertical"] > [data-slot="tabs-v2-list"] {
+[data-component="dialog-v2"][data-variant="settings"]
+  [data-component="tabs-v2"][data-variant="settings"][data-orientation="vertical"]
+  > [data-slot="tabs-v2-list"] {
   background-color: var(--v2-background-bg-layer-01);
 }
 
-/* The whole view scrolls and the sidebar sticks, so a wheel over the gutters or the page list scrolls the page natively. */
-@container settings-screen (min-width: 800px) {
-  /* Centers the home page's 1056px layout with padding, so the gutters belong to the page scroller and the sidebar and
-     content line up with home's projects and sessions columns. */
-  .settings-screen > .settings {
-    padding-inline: max(24px, calc((100% - 1056px) / 2 + 24px));
-    align-items: flex-start;
-    overflow-y: auto;
-    scrollbar-width: none;
-  }
-
-  .settings-screen > .settings > .settings-sidebar {
-    position: sticky;
-    top: 0;
-    height: 100%;
-  }
-
-  .settings-screen > .settings > .settings-sidebar > .settings-nav {
-    width: 100%;
-  }
-
-  .settings-screen > .settings > .settings-content {
-    min-height: 100%;
-    /* The panels' 4px shadow room sits in home's 32px column gap and right gutter, so cards span the search field. */
-    margin-inline: 28px -4px;
-  }
-
-  .settings-screen > .settings > .settings-content > .settings-panel {
-    flex: 1 0 auto;
-    height: auto;
-    overflow: visible;
-  }
-}
-
-@container settings-screen (min-width: 800px) and (max-width: 1007px) {
-  .settings-screen > .settings {
-    padding-inline: 24px;
-  }
-
-  .settings-screen
-    > .settings[data-component="tabs-v2"][data-variant="settings"][data-orientation="vertical"]
-    > .settings-sidebar {
-    width: 240px;
-    min-width: 240px;
-    padding-inline-start: 16px;
-    padding-inline-end: 24px;
-  }
-
-  .settings-screen > .settings > .settings-content {
-    margin-inline: 0;
+/* Below the content column's cap the sidebar keeps its width, so the pages take their tighter gutters. */
+@container settings-screen (min-width: 800px) and (max-width: 1099px) {
+  .settings-screen .settings-tab-header,
+  .settings-screen .settings-tab-body {
+    padding-inline: 32px;
   }
 }
 
@@ -1060,6 +1021,8 @@
     width: 100%;
     min-width: 0;
     padding: 8px var(--settings-mobile-inner-inset, 16px);
+    border-inline-end: 0;
+    background: var(--v2-background-bg-base);
     flex-shrink: 0;
   }
 
@@ -1068,6 +1031,7 @@
     height: auto;
   }
 
+  .settings-sidebar-title,
   .settings-nav > .settings-back,
   .settings-sidebar .settings-nav-groups[data-slot="tabs-v2-list"] {
     display: none;
@@ -1670,8 +1634,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-
 
 .settings-models-preferences {
   margin-bottom: 12px;

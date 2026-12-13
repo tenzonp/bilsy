@@ -1453,6 +1453,8 @@ export const dict = {
   "settings.about.tagline": "AI can’t build great software, without you",
   "settings.about.copyright": "© Anomaly Innovations, Inc.",
   "settings.preferences.description": "Customize preferences and theme and default behavior",
+  "settings.title": "Settings",
+  "settings.group.general": "General",
   "settings.helpFeedback": "Help & feedback",
   "settings.appearance.description": "Customize theme and fonts",
   "settings.appearance.row.tabs.title": "Tabs",
@@ -1643,8 +1645,7 @@ export const dict = {
   "settings.general.row.spellcheck.title": "Spellcheck",
   "settings.general.row.spellcheck.description": "Underline misspelled words while typing",
   "settings.general.row.smoothScrolling.title": "Smooth scrolling",
-  "settings.general.row.smoothScrolling.description":
-    "Animate mouse-wheel scrolling. Applies after restarting Wynsa",
+  "settings.general.row.smoothScrolling.description": "Animate mouse-wheel scrolling. Applies after restarting Wynsa",
   "settings.general.row.keepServiceRunning.title": "Keep running in the background",
   "settings.general.row.keepServiceRunning.description":
     "Keep sessions, terminals and MCP servers going after you quit. Turn off to stop Wynsa, including for the CLI, when the app quits",

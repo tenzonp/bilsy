@@ -2,6 +2,13 @@
   user-select: none;
 }
 
+/* Settings is a full-screen surface with its own sidebar, so the session sidebar and its floating toggle step aside
+   while it is open and return when it closes. The aside stays mounted for the titlebar header it carries. */
+[data-settings-open] [data-slot="vertical-tabs-sidebar"],
+[data-settings-open] [data-slot="collapsed-sidebar-toggle"] {
+  display: none;
+}
+
 [data-slot="vertical-tabs-sidebar"] [data-slot="vertical-tabs"] {
   display: flex;
   flex: 1;

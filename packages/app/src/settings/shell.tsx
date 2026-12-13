@@ -218,8 +218,12 @@ function RootSettings() {
 
   const groups = createMemo<SettingsNavGroup[]>(() =>
     [
-      { items: rootClientTabs.map((item) => ({ ...item, label: language.t(item.label) })) },
       {
+        label: language.t("settings.group.general"),
+        items: rootClientTabs.map((item) => ({ ...item, label: language.t(item.label) })),
+      },
+      {
+        label: language.t("settings.section.server"),
         items: [
           ...visibleServerTabs().map((item) => ({
             ...item,
