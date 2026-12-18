@@ -1,8 +1,11 @@
 import { codeToHtml, isSupportedLanguage } from "@pierre/highlights"
+import { useFileComponent } from "@opencode/ui/context/file"
 import { OpenCodeTheme } from "@opencode/ui/context/highlight-theme"
 import { Icon } from "@opencode/ui/icon"
 import { Tooltip } from "@opencode/ui/tooltip"
-import { createMemo, createSignal, onCleanup, Show, type JSX } from "solid-js"
+import { checksum } from "@opencode/util/encode"
+import { createMemo, createSignal, onCleanup, Show, type ComponentProps, type JSX } from "solid-js"
+import { Dynamic } from "solid-js/web"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
 import "./automations.css"
@@ -27,6 +30,62 @@ export function HighlightedCode(props: { code: string; lang: string; class?: str
       // SAFETY: codeToHtml escapes all source characters and emits only highlighted token spans.
       innerHTML={html()}
     />
+  )
+}
+
+/**
+ * The main UI's action-code window: a filename header over the Pierre file view (`ExecuteDetails` in the timeline),
+ * so automation code reads exactly like code in a session. Plain kinds (shell, prompt, output) render as pre-wrap text
+ * inside the same chrome.
+ */
+export function CodeWindow(props: {
+  name: string
+  icon: ComponentProps<typeof Icon>["name"]
+  copyText: string
+  children: JSX.Element
+}) {
+  const language = languageOf(props.name)
+
+  return (
+    <div class="automation-code-window">
+      <div class="automation-code-window-head">
+        <span class="automation-code-window-title">
+          <Icon name={props.icon} class="size-3.5 shrink-0" />
+          <span class="font-mono text-[12px] leading-5" dir="ltr">
+            {props.name}
+          </span>
+        </span>
+        <span class="flex shrink-0 items-center gap-1.5">
+          <span class="text-[11px] leading-4 font-medium tracking-[0.04em] text-v2-text-text-faint uppercase">
+            {language}
+          </span>
+          <CopyButton text={props.copyText} />
+        </span>
+      </div>
+      {props.children}
+    </div>
+  )
+}
+
+function languageOf(name: string) {
+  return (name.split(".").pop() ?? "").toLowerCase()
+}
+
+/** Pierre file view with the shared line-number gutter, as `ExecuteDetails` shows action code. */
+export function FileCode(props: { code: string; name: string }) {
+  const file = useFileComponent()
+  const digits = createMemo(() => String(props.code.split("\n").length).length)
+
+  return (
+    <div data-scrollable class="automation-code-file" style={{ "--execute-details-number-width": `${digits()}ch` }}>
+      <Dynamic
+        component={file}
+        mode="text"
+        file={{ name: props.name, contents: props.code, cacheKey: checksum(props.code) }}
+        overflow="wrap"
+        lineHoverHighlight="disabled"
+      />
+    </div>
   )
 }
 
@@ -102,13 +161,20 @@ export function CopyPathButton(props: { path: string }) {
   const { copied, copy } = createCopy(() => props.path)
 
   return (
-    <Tooltip placement="top" value={language.t(copied() ? "automations.copied" : "automations.copy")} class="max-w-full">
+    <Tooltip
+      placement="top"
+      value={language.t(copied() ? "automations.copied" : "automations.copy")}
+      class="max-w-full"
+    >
       <button
         type="button"
         onClick={() => void copy()}
         class="group/path -ms-1.5 inline-flex max-w-full items-center gap-1.5 rounded-[5px] px-1.5 py-0.5 text-start transition-colors hover:bg-v2-overlay-simple-overlay-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-v2-border-border-focus"
       >
-        <bdi dir="ltr" class="min-w-0 break-words font-mono text-[12px] leading-5 text-v2-text-text-muted group-hover/path:text-v2-text-text-base">
+        <bdi
+          dir="ltr"
+          class="min-w-0 break-words font-mono text-[12px] leading-5 text-v2-text-text-muted group-hover/path:text-v2-text-text-base"
+        >
           {props.path}
         </bdi>
         <span

@@ -2,12 +2,10 @@ import { Button } from "@opencode/ui/button"
 import { useDialog } from "@opencode/ui/context/dialog"
 import { Dialog, DialogFooter, DialogHeader, DialogTitleGroup } from "@opencode/ui/dialog"
 import { Icon } from "@opencode/ui/icon"
-import { IconButton } from "@opencode/ui/icon-button"
 import { Loader } from "@opencode/ui/loader"
 import { TextInput } from "@opencode/ui/text-input"
-import { Tooltip } from "@opencode/ui/tooltip"
 import { For, Show } from "solid-js"
-import { AutomationInspector, AutomationListRow } from "./view"
+import { AutomationCard, AutomationInspector } from "./view"
 import { CollapsedSidebarToggleSpace } from "@/shell/sidebar-toggle"
 import { type AutomationItem, createAutomationsController } from "./model"
 import "./automations.css"
@@ -34,6 +32,7 @@ export function AutomationsScreen() {
           <Button
             variant="danger"
             onClick={() => {
+              controller.back()
               void controller.update(entry, "delete")
               dialog.close()
             }}
@@ -44,6 +43,13 @@ export function AutomationsScreen() {
       </Dialog>
     ))
   }
+
+  const filters = () => [
+    { value: "all" as const, label: language.t("automations.filter.all"), count: controller.counts().all },
+    { value: "active" as const, label: language.t("automations.status.active"), count: controller.counts().active },
+    { value: "paused" as const, label: language.t("automations.status.paused"), count: controller.counts().paused },
+    { value: "done" as const, label: language.t("automations.status.done"), count: controller.counts().done },
+  ]
 
   return (
     <div
@@ -97,127 +103,112 @@ export function AutomationsScreen() {
           </>
         }
       >
-        <div data-scrollable class="automations-layout">
-          <aside class="automations-sidebar">
-            <div data-slot="automations-header" class="mb-[18px] flex shrink-0 flex-col gap-[14px]">
-              <div class="flex h-7 min-w-0 items-center justify-between pl-1.5 pr-1">
-                <div class="flex min-w-0 items-center">
-                  <CollapsedSidebarToggleSpace start={20} class="lg:hidden" />
-                  <h1 class="text-[13px] leading-4 [font-weight:530] tracking-[-0.04px] text-v2-text-text-muted">
-                    {language.t("automations.title")}
-                  </h1>
-                </div>
-                <Show when={controller.draftTarget()}>
-                  <Tooltip placement="bottom" value={language.t("automations.new")}>
-                    <IconButton
-                      data-action="automations-new"
-                      variant="ghost-muted"
-                      size="large"
-                      class="titlebar-icon [&_[data-slot=icon-svg]]:text-v2-icon-icon-muted"
-                      icon={<Icon name="plus" />}
-                      onClick={() => controller.openNewAutomation()}
-                      aria-label={language.t("automations.new")}
-                    />
-                  </Tooltip>
-                </Show>
-              </div>
-              <div class="automations-search" data-empty={!controller.state.query || undefined}>
-                <TextInput
-                  type="search"
-                  class="w-full"
-                  value={controller.state.query}
-                  onInput={(event) => controller.setQuery(event.currentTarget.value)}
-                  placeholder={language.t("automations.search")}
-                  aria-label={language.t("automations.search")}
-                  leadingIcon={<Icon name="magnifying-glass" />}
-                  showClearButton
-                  clearIcon="close"
-                  onClearClick={() => controller.setQuery("")}
-                  spellcheck={false}
-                  autocomplete="off"
-                />
-              </div>
-            </div>
-
-            <div data-scrollable class="min-h-0 flex-1 overflow-y-auto">
-              <Show
-                when={controller.filtered().length > 0}
-                fallback={
-                  <div class="px-1.5 py-6 text-center text-[13px] leading-5 text-v2-text-text-faint">
-                    {language.t("automations.empty.filtered")}
+        <div data-scrollable class="automations-page">
+          <Show
+            when={controller.opened()}
+            fallback={
+              <>
+                {/* Gallery header: title, count, search, and creation. */}
+                <header class="automations-hero">
+                  <div class="flex min-w-0 items-start gap-2">
+                    <CollapsedSidebarToggleSpace start={20} class="mt-2 lg:hidden" />
+                    <div class="min-w-0">
+                      <h1 class="automations-hero-title">{language.t("automations.title")}</h1>
+                      <p class="automations-hero-sub">
+                        {language.plural("automations.count", controller.entries().length)}
+                      </p>
+                    </div>
                   </div>
-                }
-              >
-                <div class="flex flex-col gap-4">
-                  <For each={controller.groups()}>
-                    {(group) => {
-                      const done = () => group.status === "done"
-                      const open = () => !done() || controller.state.showDone || !!controller.state.query.trim()
+                  <div class="automations-hero-actions">
+                    <div class="automations-search" data-empty={!controller.state.query || undefined}>
+                      <TextInput
+                        type="search"
+                        class="w-full"
+                        value={controller.state.query}
+                        onInput={(event) => controller.setQuery(event.currentTarget.value)}
+                        placeholder={language.t("automations.search")}
+                        aria-label={language.t("automations.search")}
+                        leadingIcon={<Icon name="magnifying-glass" />}
+                        showClearButton
+                        clearIcon="close"
+                        onClearClick={() => controller.setQuery("")}
+                        spellcheck={false}
+                        autocomplete="off"
+                      />
+                    </div>
+                    <Show when={controller.draftTarget()}>
+                      <Button
+                        data-action="automations-new"
+                        variant="neutral"
+                        size="small"
+                        onClick={() => controller.openNewAutomation()}
+                      >
+                        <Icon name="plus" size="small" />
+                        {language.t("automations.new")}
+                      </Button>
+                    </Show>
+                  </div>
+                </header>
 
-                      return (
-                        <section class="flex flex-col gap-1">
-                          <Show
-                            when={done()}
-                            fallback={
-                              <Show when={group.status !== "active"}>
-                                <h2 class="flex h-6 items-center px-1.5 text-[12px] leading-4 font-medium tracking-[-0.04px] text-v2-text-text-muted">
-                                  {language.t(`automations.status.${group.status}`)}
-                                </h2>
-                              </Show>
-                            }
-                          >
-                            <button
-                              type="button"
-                              aria-expanded={open()}
-                              onClick={controller.toggleDone}
-                              class="flex h-6 w-full items-center gap-1.5 rounded-[6px] px-1.5 text-start text-[12px] leading-4 font-medium tracking-[-0.04px] text-v2-text-text-muted hover:text-v2-text-text-base"
-                            >
-                              <span>{language.t("automations.status.done")}</span>
-                              <Icon
-                                name="fill-triangle-down"
-                                class="shrink-0 transition-transform"
-                                classList={{ "-rotate-90 rtl:rotate-90": !open() }}
-                              />
-                            </button>
-                          </Show>
-                          <Show when={open()}>
-                            <For each={group.items}>
-                              {(entry) => (
-                                <AutomationListRow
-                                  entry={entry}
-                                  running={controller.running(entry)}
-                                  selected={controller.selected()?.key === entry.key}
-                                  onSelect={() => controller.select(entry.key)}
-                                />
-                              )}
-                            </For>
-                          </Show>
-                        </section>
-                      )
-                    }}
+                <div class="automations-filters" role="group" aria-label={language.t("automations.title")}>
+                  <For each={filters()}>
+                    {(item) => (
+                      <button
+                        type="button"
+                        class="automation-chip"
+                        data-active={controller.state.filter === item.value || undefined}
+                        aria-pressed={controller.state.filter === item.value}
+                        onClick={() => controller.setFilter(item.value)}
+                      >
+                        <span>{item.label}</span>
+                        <span class="automation-chip-count">{item.count}</span>
+                      </button>
+                    )}
                   </For>
                 </div>
-              </Show>
-            </div>
-          </aside>
 
-          <div class="automations-content">
-            <Show when={controller.selected()}>
-              {(entry) => (
+                <Show
+                  when={controller.filtered().length > 0}
+                  fallback={<div class="automations-empty-filtered">{language.t("automations.empty.filtered")}</div>}
+                >
+                  <div class="automation-grid">
+                    <For each={controller.filtered()}>
+                      {(entry) => (
+                        <AutomationCard
+                          entry={entry}
+                          running={controller.running(entry)}
+                          busy={controller.busy()}
+                          onOpen={() => controller.openEntry(entry.key)}
+                          onRunNow={() => controller.update(entry, "run")}
+                          onTogglePause={() =>
+                            controller.update(entry, entry.row.status === "paused" ? "resume" : "pause")
+                          }
+                        />
+                      )}
+                    </For>
+                  </div>
+                </Show>
+              </>
+            }
+          >
+            {(entry) => (
+              <div class="automations-detail">
                 <AutomationInspector
                   entry={entry()}
                   busy={controller.busy()}
                   running={controller.running(entry())}
                   context={controller.context(entry())}
+                  onBack={() => controller.back()}
+                  onNew={controller.draftTarget() ? () => controller.openNewAutomation() : undefined}
                   onTogglePause={() => controller.update(entry(), entry().row.status === "paused" ? "resume" : "pause")}
                   onRunNow={() => controller.update(entry(), "run")}
                   onFixInSession={() => controller.fixInSession(entry())}
                   onOpenSession={(id) => controller.openSession(entry(), id)}
                   onDelete={() => confirmDelete(entry())}
                 />
-              )}
-            </Show>
-          </div>
+              </div>
+            )}
+          </Show>
         </div>
       </Show>
     </div>

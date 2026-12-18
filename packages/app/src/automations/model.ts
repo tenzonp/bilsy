@@ -20,9 +20,17 @@ export function createAutomationsController() {
   const language = useLanguage()
   const cache = useQueryClient()
 
-  const [state, set] = createStore<{ query: string; key?: string; showDone: boolean }>({
+  const [state, set] = createStore<{
+    query: string
+    key?: string
+    showDone: boolean
+    open: boolean
+    filter: "all" | AutomationInfo["status"]
+  }>({
     query: "",
     showDone: false,
+    open: false,
+    filter: "all",
   })
 
   const entries = createMemo(() =>
@@ -58,27 +66,40 @@ export function createAutomationsController() {
       .toSorted((a, b) => compareAutomations(a.row, b.row)),
   )
 
+  const counts = createMemo(() => {
+    const all = entries()
+
+    return {
+      all: all.length,
+      active: all.filter((item) => item.row.status === "active").length,
+      paused: all.filter((item) => item.row.status === "paused").length,
+      done: all.filter((item) => item.row.status === "done").length,
+    }
+  })
+
   const filtered = createMemo(() => {
     const needle = state.query.trim().toLowerCase()
 
-    return entries().filter(({ row, trigger, projectName, creator, recipient }) =>
-      [
-        row.name,
-        row.id,
-        trigger,
-        projectName,
-        row.directory,
-        creator,
-        recipient,
-        row.trigger.type === "event" && row.trigger.server,
-        row.action.type === "prompt" && row.action.prompt,
-        row.action.type === "code" && row.action.code,
-        row.action.type === "shell" && row.action.command,
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(needle),
-    )
+    return entries()
+      .filter((item) => state.filter === "all" || item.row.status === state.filter)
+      .filter(({ row, trigger, projectName, creator, recipient }) =>
+        [
+          row.name,
+          row.id,
+          trigger,
+          projectName,
+          row.directory,
+          creator,
+          recipient,
+          row.trigger.type === "event" && row.trigger.server,
+          row.action.type === "prompt" && row.action.prompt,
+          row.action.type === "code" && row.action.code,
+          row.action.type === "shell" && row.action.command,
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(needle),
+      )
   })
 
   const groups = createMemo(() =>
@@ -133,19 +154,31 @@ export function createAutomationsController() {
     },
   }))
 
+  const opened = createMemo(() =>
+    state.open && state.key ? filtered().find((item) => item.key === state.key) : undefined,
+  )
+
   return {
     ...source,
     entries,
     filtered,
+    counts,
     groups,
     multiProject,
     selected,
+    opened,
     draftTarget,
     language,
     state,
     toggleDone: () => set("showDone", (value) => !value),
     setQuery: (query: string) => set("query", query),
+    setFilter: (filter: "all" | AutomationInfo["status"]) => set("filter", filter),
     select: (key: string) => set("key", key),
+    openEntry: (key: string) => {
+      set("key", key)
+      set("open", true)
+    },
+    back: () => set("open", false),
     // Project names only tell rows apart when they differ.
     context: (entry: { projectName: string }) => (multiProject() ? [entry.projectName] : []),
     busy: () => change.isPending,

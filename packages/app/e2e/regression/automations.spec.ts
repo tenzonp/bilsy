@@ -85,6 +85,7 @@ test("inspects event and timer automations and manages the selected row", async 
   await expect(page.getByRole("button", { name: /Morning release brief/ })).toContainText("Weekdays at 9:00 AM")
   await page.getByRole("button", { name: /Morning release brief/ }).click()
   await expect(detail).toContainText("Weekdays at 9:00 AM")
+  await detail.getByRole("button", { name: "All automations" }).click()
   await page.getByRole("button", { name: /Release health watch/ }).click()
   await expect(detail.getByRole("heading", { name: "Release health watch" })).toBeVisible()
   await expect(
@@ -109,9 +110,13 @@ test("inspects event and timer automations and manages the selected row", async 
   await detail.getByRole("button", { name: "Delete", exact: true }).click()
   await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click()
   await expect(page.getByRole("button", { name: /Release health watch/ })).toHaveCount(0)
+  // Deleting the open automation returns to the grid; open the next card to inspect it.
+  await expect(detail).toHaveCount(0)
+  await page.getByRole("button", { name: /Morning release brief/ }).click()
   await expect(detail.getByText("Next run", { exact: true })).toBeVisible()
   await expect(detail.getByRole("button", { name: "Release planning" })).toBeVisible()
   await expect(detail.getByRole("button", { name: "Release notes" })).toBeVisible()
+  await detail.getByRole("button", { name: "All automations" }).click()
   await page.getByRole("button", { name: /Nightly smoke test/ }).click()
   await expect(detail.getByText("bun run test:smoke --reporter=dot", { exact: true })).toBeVisible()
 
@@ -123,6 +128,7 @@ test("inspects event and timer automations and manages the selected row", async 
   await run
   await expect(detail.getByRole("button", { name: "Running…", exact: true })).toBeVisible()
   await expect(detail.getByText("Running", { exact: true })).toBeVisible()
+  await detail.getByRole("button", { name: "All automations" }).click()
   await expect(page.getByRole("button", { name: /Nightly smoke test/ })).toContainText("Running")
 
   await page.getByRole("button", { name: /Documentation review/ }).click()
@@ -202,6 +208,8 @@ test("manages a watch outside open locations and opens the recipient instead of 
   await expect(page.getByRole("heading", { name: "Research notes", exact: true })).toBeVisible()
   await page.getByRole("button", { name: "Automations", exact: true }).click()
   const detail = page.getByRole("article")
+  await expect(detail).toHaveCount(0)
+  await page.getByRole("button", { name: /Review docs/ }).click()
   await expect(detail.getByRole("heading", { name: "Review docs" })).toBeVisible()
   await expect(detail.getByText(docs, { exact: true })).toBeVisible()
   await expect(page.getByRole("button", { name: "New automation" })).toBeVisible()
