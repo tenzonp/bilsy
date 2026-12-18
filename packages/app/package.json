@@ -43,6 +43,8 @@
     "@tailwindcss/vite": "4.3.3",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "@typescript/native": "catalog:",
     "diff": "catalog:",
     "ghostty-web": "github:anomalyco/ghostty-web#e91e38a9ceb13c566ddfa15185a9393849f712a9",
@@ -82,8 +84,11 @@
     "@supabase/supabase-js": "2.120.0",
     "@tanstack/solid-query": "5.91.4",
     "@tanstack/solid-virtual": "catalog:",
+    "@xyflow/react": "13.1.0",
     "effect": "catalog:",
     "fuzzysort": "catalog:",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "solid-js": "catalog:"
   }
 }

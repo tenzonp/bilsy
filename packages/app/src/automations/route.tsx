@@ -103,7 +103,7 @@ export function AutomationsScreen() {
           </>
         }
       >
-        <div data-scrollable class="automations-page">
+        <div data-scrollable class="automations-page" data-detail={controller.opened() ? "" : undefined}>
           <Show
             when={controller.opened()}
             fallback={
