@@ -114,8 +114,8 @@ test("inspects event and timer automations and manages the selected row", async 
   // Deleting the open automation returns to the grid; open the next card to inspect it.
   await expect(detail).toHaveCount(0)
   await page.getByRole("button", { name: /Morning release brief/ }).click()
-  await expect(detail.getByText("Next run", { exact: true })).toBeVisible()
   await detail.getByRole("button", { name: "Code", exact: true }).click()
+  await expect(detail.getByText("Next run", { exact: true })).toBeVisible()
   await expect(detail.getByRole("button", { name: "Release planning" })).toBeVisible()
   await expect(detail.getByRole("button", { name: "Release notes" })).toBeVisible()
   await detail.getByRole("button", { name: "All automations" }).click()
@@ -215,9 +215,9 @@ test("manages a watch outside open locations and opens the recipient instead of 
   await expect(detail).toHaveCount(0)
   await page.getByRole("button", { name: /Review docs/ }).click()
   await expect(detail.getByRole("heading", { name: "Review docs" })).toBeVisible()
+  await detail.getByRole("button", { name: "Code", exact: true }).click()
   await expect(detail.getByText(docs, { exact: true })).toBeVisible()
   await expect(page.getByRole("button", { name: "New automation" })).toBeVisible()
-  await detail.getByRole("button", { name: "Code", exact: true }).click()
   await detail
     .locator("section", { hasText: "Sends a prompt to" })
     .getByRole("button", { name: /Docs planning|ses_parent/ })

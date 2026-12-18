@@ -446,23 +446,30 @@ export function AutomationInspector(props: {
         },
       ],
       edges: [
-        { id: "e-trigger-run", source: "trigger", target: "run" },
-        { id: "e-run-validate", source: "run", target: "validate" },
-        { id: "e-validate-decision", source: "validate", target: "decision" },
+        { id: "e-trigger-run", source: "trigger", target: "run", sourceHandle: "right", targetHandle: "left" },
+        { id: "e-run-validate", source: "run", target: "validate", sourceHandle: "right", targetHandle: "left" },
+        {
+          id: "e-validate-decision",
+          source: "validate",
+          target: "decision",
+          sourceHandle: "right",
+          targetHandle: "left",
+        },
         {
           id: "e-decision-action",
           source: "decision",
           target: "action",
-          sourceHandle: "yes",
+          sourceHandle: "right",
           label: t("automations.process.yes"),
           animated: true,
         },
-        { id: "e-action-complete", source: "action", target: "complete" },
+        { id: "e-action-complete", source: "action", target: "complete", sourceHandle: "right", targetHandle: "left" },
         {
           id: "e-decision-pause",
           source: "decision",
           target: "pause",
-          sourceHandle: "no",
+          sourceHandle: "bottom",
+          targetHandle: "top",
           label: t("automations.process.no"),
         },
         { id: "e-pause-rerun", source: "pause", target: "rerun", sourceHandle: "left", targetHandle: "right" },
@@ -471,7 +478,7 @@ export function AutomationInspector(props: {
           source: "rerun",
           target: "validate",
           sourceHandle: "top",
-          targetHandle: "loop",
+          targetHandle: "bottom",
           label: t("automations.process.rerun"),
           animated: true,
         },
@@ -712,140 +719,62 @@ export function AutomationInspector(props: {
                     </SubjectSection>
                   )}
                 </Show>
+
+                <dl class="automation-meta-grid">
+                  <Show when={next()}>
+                    {(at) => (
+                      <div class="automation-meta-tile">
+                        <dt>{t("automations.nextRunLabel")}</dt>
+                        <dd>
+                          <span>{relativeWithDate(at)}</span>
+                          <span class="text-v2-text-text-faint"> · </span>
+                          <span>{timeWithZone(() => formatDate(at(), row().tz, language))}</span>
+                        </dd>
+                      </div>
+                    )}
+                  </Show>
+
+                  <div class="automation-meta-tile">
+                    <dt>{t("automations.lastRun")}</dt>
+                    <dd>
+                      <Show
+                        when={row().lastRunAt}
+                        fallback={<span class="text-v2-text-text-muted">{t("automations.neverRun")}</span>}
+                      >
+                        {(at) => <span>{relativeWithDate(at)}</span>}
+                      </Show>
+                    </dd>
+                  </div>
+
+                  <div class="automation-meta-tile">
+                    <dt>{t("automations.folder")}</dt>
+                    <dd class="min-w-0">
+                      <CopyPathButton path={row().directory} />
+                    </dd>
+                  </div>
+
+                  <Show when={row().sessionID && props.entry.creator}>
+                    {(name) => (
+                      <div class="automation-meta-tile">
+                        <dt>{t("automations.creator")}</dt>
+                        <dd class="min-w-0">{link(() => row().sessionID!, name)}</dd>
+                      </div>
+                    )}
+                  </Show>
+
+                  <Show when={row().expires && row().status !== "done"}>
+                    <div class="automation-meta-tile">
+                      <dt>{t("automations.expires")}</dt>
+                      <dd class="text-v2-text-text-muted">
+                        {timeWithZone(() => formatDate(row().expires!, row().tz, language))}
+                      </dd>
+                    </div>
+                  </Show>
+                </dl>
               </div>
             </div>
           </Match>
         </Switch>
-        <aside class="automation-side-panel">
-          <div class="automation-side-head">
-            <span
-              class="automation-stage-dot"
-              data-live={live() || props.running || undefined}
-              data-danger={failed() || undefined}
-              aria-hidden="true"
-            />
-            <span>{t("automations.panel.performance")}</span>
-          </div>
-
-          <section class="automation-side-section">
-            <dl class="automation-side-metrics">
-              <div>
-                <dt>{t("automations.status.active")}</dt>
-                <dd>
-                  <span
-                    classList={{
-                      "text-v2-state-fg-danger": failed() && !props.running,
-                      "text-v2-state-fg-success": live() && !failed(),
-                    }}
-                  >
-                    {props.running
-                      ? t("automations.status.running")
-                      : failed()
-                        ? t("automations.note.failed")
-                        : live()
-                          ? t("automations.note.live")
-                          : statusLabel(row(), t)}
-                  </span>
-                </dd>
-              </div>
-              <div>
-                <dt>{t("automations.lastRun")}</dt>
-                <dd>
-                  <Show when={row().lastRunAt} fallback={<span>{t("automations.neverRun")}</span>}>
-                    {(at) => <span>{relativeWithDate(at)}</span>}
-                  </Show>
-                </dd>
-              </div>
-              <Show when={next()}>
-                {(at) => (
-                  <div>
-                    <dt>{t("automations.nextRunLabel")}</dt>
-                    <dd>
-                      <span>{relativeWithDate(at)}</span>
-                      <span class="text-v2-text-text-faint"> · </span>
-                      <span>{timeWithZone(() => formatDate(at(), row().tz, language))}</span>
-                    </dd>
-                  </div>
-                )}
-              </Show>
-              <div>
-                <dt>{t("automations.panel.runs")}</dt>
-                <dd>{language.plural("automations.runCount", row().runCount)}</dd>
-              </div>
-            </dl>
-          </section>
-
-          <section class="automation-side-section">
-            <h3 class="automation-side-title">{t("automations.flow")}</h3>
-            <ol class="automation-side-steps">
-              <For
-                each={[
-                  {
-                    icon: triggerIcon(row().trigger.type),
-                    label: t("automations.when"),
-                    value: props.entry.trigger,
-                  },
-                  {
-                    icon: "bolt" as const,
-                    label: t("automations.process.start"),
-                    value: runBody(),
-                  },
-                  {
-                    icon: "check" as const,
-                    label: t("automations.process.validate"),
-                    value: validateBody(),
-                  },
-                  {
-                    icon: actionIcon(row().action.type),
-                    label: t("automations.action"),
-                    value: t(`automations.kind.${row().action.type}`),
-                  },
-                  { icon: "check" as const, label: t("automations.process.complete"), value: completeBody() },
-                ]}
-              >
-                {(step) => (
-                  <li class="automation-side-step">
-                    <span class="automation-side-step-icon">
-                      <Icon name={step.icon} class="size-3.5" />
-                    </span>
-                    <span class="min-w-0">
-                      <span class="automation-side-step-label">{step.label}</span>
-                      <span class="automation-side-step-value">
-                        <bdi>{step.value}</bdi>
-                      </span>
-                    </span>
-                  </li>
-                )}
-              </For>
-            </ol>
-          </section>
-
-          <section class="automation-side-section">
-            <h3 class="automation-side-title">{t("automations.panel.details")}</h3>
-            <dl class="automation-side-metrics">
-              <div>
-                <dt>{t("automations.folder")}</dt>
-                <dd class="min-w-0">
-                  <CopyPathButton path={row().directory} />
-                </dd>
-              </div>
-              <Show when={row().sessionID && props.entry.creator}>
-                {(name) => (
-                  <div>
-                    <dt>{t("automations.creator")}</dt>
-                    <dd class="min-w-0">{link(() => row().sessionID!, name)}</dd>
-                  </div>
-                )}
-              </Show>
-              <Show when={row().expires && row().status !== "done"}>
-                <div>
-                  <dt>{t("automations.expires")}</dt>
-                  <dd>{timeWithZone(() => formatDate(row().expires!, row().tz, language))}</dd>
-                </div>
-              </Show>
-            </dl>
-          </section>
-        </aside>
       </div>
     </article>
   )

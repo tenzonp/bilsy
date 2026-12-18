@@ -1,16 +1,6 @@
 import { createElement as h, useMemo } from "react"
 import { createRoot, type Root } from "react-dom/client"
-import {
-  Background,
-  BackgroundVariant,
-  Controls,
-  Handle,
-  Position,
-  ReactFlow,
-  type Edge,
-  type Node,
-} from "@xyflow/react"
-import "@xyflow/react/dist/style.css"
+import { GrafloriaFlow, type EdgeSpec, type NodeProps, type NodeSpec } from "@grafloria/react"
 
 export type FlowIconKind =
   | "calendar"
@@ -119,36 +109,12 @@ function FlowIcon(props: { kind: FlowIconKind }) {
   }
 }
 
-function ProcessNode(props: { data: FlowNodeInput }) {
+function ProcessNode(props: NodeProps<FlowNodeInput>) {
   const { data } = props
-  const handles = []
-
-  if (data.variant === "pause") {
-    handles.push(h(Handle, { key: "target", type: "target", position: Position.Top, className: "rf-handle" }))
-    handles.push(
-      h(Handle, { key: "source", type: "source", position: Position.Left, id: "left", className: "rf-handle" }),
-    )
-  } else if (data.variant === "rerun") {
-    handles.push(
-      h(Handle, { key: "target", type: "target", position: Position.Right, id: "right", className: "rf-handle" }),
-    )
-    handles.push(
-      h(Handle, { key: "source", type: "source", position: Position.Top, id: "top", className: "rf-handle" }),
-    )
-  } else {
-    handles.push(h(Handle, { key: "target", type: "target", position: Position.Left, className: "rf-handle" }))
-    handles.push(h(Handle, { key: "source", type: "source", position: Position.Right, className: "rf-handle" }))
-
-    if (data.variant === "validate")
-      handles.push(
-        h(Handle, { key: "loop", type: "target", position: Position.Bottom, id: "loop", className: "rf-handle" }),
-      )
-  }
 
   return h(
     "div",
-    { className: "rf-node", "data-tone": data.tone },
-    ...handles,
+    { className: "rf-node", "data-tone": data.tone, "data-selected": props.selected || undefined },
     h(
       "div",
       { className: "rf-node-head" },
@@ -159,54 +125,54 @@ function ProcessNode(props: { data: FlowNodeInput }) {
   )
 }
 
-function DecisionNode(props: { data: FlowNodeInput }) {
+function DecisionNode(props: NodeProps<FlowNodeInput>) {
   return h(
     "div",
-    { className: "rf-decision" },
-    h(Handle, { type: "target", position: Position.Left, className: "rf-handle" }),
-    h(Handle, { type: "source", position: Position.Right, id: "yes", className: "rf-handle" }),
-    h(Handle, { type: "source", position: Position.Bottom, id: "no", className: "rf-handle" }),
+    { className: "rf-decision", "data-selected": props.selected || undefined },
     h("div", { className: "rf-decision-diamond" }),
     h("span", { className: "rf-decision-label" }, props.data.label),
   )
 }
 
-const nodeTypes = { process: ProcessNode, decision: DecisionNode }
+const nodeTypes = { automation: ProcessNode, decision: DecisionNode }
 
-function toNodes(data: FlowData): Node<FlowNodeInput>[] {
-  return data.nodes.map((node) => {
-    const mapped: Node<FlowNodeInput> = {
-      id: node.id,
-      type: node.kind,
-      position: { x: node.x, y: node.y },
-      data: node,
-    }
-
-    if (node.width) mapped.style = { width: node.width }
-
-    return mapped
-  })
+function toNodes(data: FlowData): NodeSpec[] {
+  return data.nodes.map((node) => ({
+    id: node.id,
+    type: node.kind === "decision" ? "decision" : "automation",
+    custom: true,
+    position: { x: node.x, y: node.y },
+    size: { width: node.width ?? 200, height: node.kind === "decision" ? 150 : 104 },
+    data: { ...node },
+  }))
 }
 
-function toEdges(data: FlowData): Edge[] {
+function toEdges(data: FlowData): EdgeSpec[] {
   return data.edges.map((edge) => {
-    const mapped: Edge = {
+    const mapped: EdgeSpec = {
       id: edge.id,
       source: edge.source,
       target: edge.target,
-      sourceHandle: edge.sourceHandle,
-      targetHandle: edge.targetHandle,
-      type: edge.source === "rerun" ? "default" : "smoothstep",
-      animated: edge.animated ?? false,
+      type: edge.source === "rerun" ? "bezier" : "orthogonal",
     }
+
+    if (edge.sourceHandle) mapped.sourceHandle = edge.sourceHandle
+
+    if (edge.targetHandle) mapped.targetHandle = edge.targetHandle
 
     if (edge.label) {
       mapped.label = edge.label
-      mapped.labelStyle = { fill: "var(--v2-text-text-muted)", fontWeight: 600, fontSize: 11 }
-      mapped.labelBgStyle = { fill: "var(--v2-background-bg-base)", fillOpacity: 1 }
-      mapped.labelBgPadding = [6, 3]
-      mapped.labelBgBorderRadius = 999
+      mapped.labelPlacement = "on"
+      mapped.labelStyle = {
+        color: "var(--v2-text-text-muted)",
+        background: "var(--v2-background-bg-base)",
+        fontSize: 11,
+        fontWeight: "600",
+        borderRadius: 999,
+      }
     }
+
+    if (edge.animated) mapped.style = { className: "automation-edge-animated", strokeDasharray: "6 6" }
 
     return mapped
   })
@@ -216,26 +182,34 @@ function Flow(props: { data: FlowData }) {
   const nodes = useMemo(() => toNodes(props.data), [props.data])
   const edges = useMemo(() => toEdges(props.data), [props.data])
 
-  return h(
-    ReactFlow,
-    {
-      nodes,
-      edges,
-      nodeTypes,
-      fitView: true,
-      fitViewOptions: { padding: 0.1 },
-      nodesDraggable: false,
-      nodesConnectable: false,
-      elementsSelectable: false,
-      minZoom: 0.3,
-      maxZoom: 1.6,
+  return h(GrafloriaFlow, {
+    nodes,
+    edges,
+    nodeTypes,
+    fitView: true,
+    highlighterConfig: true,
+    plugins: {
+      background: { variant: "dots", gap: 22, size: 1.4, color: "var(--v2-border-border-base)" },
+      controls: true,
+      minimap: false,
     },
-    h(Background, { variant: BackgroundVariant.Dots, gap: 22, size: 1.4, color: "var(--v2-border-border-base)" }),
-    h(Controls, { showInteractive: false }),
-  )
+    tokenBridge: {
+      "link.stroke": "var(--v2-border-border-strong)",
+      "linkLabel.color": "var(--v2-text-text-muted)",
+      "linkLabel.background": "var(--v2-background-bg-base)",
+      "label.color": "var(--v2-text-text-base)",
+      "label.muted": "var(--v2-text-text-faint)",
+      "label.fontFamily": "var(--v2-font-family-sans)",
+      "port.fill": "var(--v2-background-bg-base)",
+      "node.fill": "var(--v2-background-bg-base)",
+      "node.stroke": "var(--v2-border-border-muted)",
+    },
+    className: "automation-grafloria",
+    style: { width: "100%", height: "100%" },
+  })
 }
 
-/** Mounts the React Flow diagram in a Solid-owned container; call `update` when the automation changes. */
+/** Mounts the Grafloria diagram in a Solid-owned container; call `update` when the automation changes. */
 export function mountAutomationFlow(container: HTMLElement, data: FlowData) {
   const root: Root = createRoot(container)
   root.render(h(Flow, { data }))
