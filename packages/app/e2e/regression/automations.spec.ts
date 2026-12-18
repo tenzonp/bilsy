@@ -95,6 +95,7 @@ test("inspects event and timer automations and manages the selected row", async 
   await detail.locator("header").getByText("deployment.finished from deployments", { exact: true }).hover()
   await expect(page.getByRole("tooltip")).toContainText('environment = "staging"')
   await expect(detail.getByText("Next run")).toHaveCount(0)
+  await detail.getByRole("button", { name: "Code", exact: true }).click()
   await expect(
     detail.getByText("Runs a script and messages the session if it returns send", { exact: false }),
   ).toBeVisible()
@@ -114,10 +115,12 @@ test("inspects event and timer automations and manages the selected row", async 
   await expect(detail).toHaveCount(0)
   await page.getByRole("button", { name: /Morning release brief/ }).click()
   await expect(detail.getByText("Next run", { exact: true })).toBeVisible()
+  await detail.getByRole("button", { name: "Code", exact: true }).click()
   await expect(detail.getByRole("button", { name: "Release planning" })).toBeVisible()
   await expect(detail.getByRole("button", { name: "Release notes" })).toBeVisible()
   await detail.getByRole("button", { name: "All automations" }).click()
   await page.getByRole("button", { name: /Nightly smoke test/ }).click()
+  await detail.getByRole("button", { name: "Code", exact: true }).click()
   await expect(detail.getByText("bun run test:smoke --reporter=dot", { exact: true })).toBeVisible()
 
   const run = page.waitForRequest(
@@ -132,6 +135,7 @@ test("inspects event and timer automations and manages the selected row", async 
   await expect(page.getByRole("button", { name: /Nightly smoke test/ })).toContainText("Running")
 
   await page.getByRole("button", { name: /Documentation review/ }).click()
+  await detail.getByRole("button", { name: "Code", exact: true }).click()
   await expect(detail.getByText("Sends a prompt to a new reviewer subagent")).toBeVisible()
   await expect(detail.getByRole("button", { name: "Run now", exact: true })).toHaveCount(0)
   await page.getByRole("button", { name: "New automation" }).click()
@@ -213,7 +217,11 @@ test("manages a watch outside open locations and opens the recipient instead of 
   await expect(detail.getByRole("heading", { name: "Review docs" })).toBeVisible()
   await expect(detail.getByText(docs, { exact: true })).toBeVisible()
   await expect(page.getByRole("button", { name: "New automation" })).toBeVisible()
-  await detail.getByRole("button", { name: /Docs planning|ses_parent/ }).click()
+  await detail.getByRole("button", { name: "Code", exact: true }).click()
+  await detail
+    .locator("section", { hasText: "Sends a prompt to" })
+    .getByRole("button", { name: /Docs planning|ses_parent/ })
+    .click()
   await expect(page).toHaveURL(sessionHref("ses_parent"))
   await expect(page.locator('[data-component="composer-editor"]')).toBeEditable()
 })
@@ -270,6 +278,7 @@ test("keeps identically keyed automations on separate servers and starts the dra
   const detail = page.getByRole("article")
   await expect(detail.getByText("Remote project", { exact: true })).toBeVisible()
   await expect(detail.getByText("Created by")).toHaveCount(0)
+  await detail.getByRole("button", { name: "Code", exact: true }).click()
   await expect(detail.getByRole("button", { name: "another session" })).toBeVisible()
   const directory = "/projects/remote/worktrees/docs"
   await expect(detail.getByText(directory, { exact: true })).toBeVisible()

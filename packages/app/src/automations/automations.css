@@ -345,9 +345,9 @@
   margin-inline-start: auto;
 }
 
+/* The opened automation fills the page: full-width diagram canvas, full-width code windows. */
 .automations-detail {
-  width: min(100%, 880px);
-  margin-inline: auto;
+  width: 100%;
 }
 
 .automations-back {
@@ -384,6 +384,7 @@
 
 /* Diagram canvas: a dot grid behind the two raised flow nodes, as in the reference board. */
 .automation-stage {
+  min-height: 400px;
   border-radius: 12px;
   background-color: var(--v2-background-bg-base);
   background-image: radial-gradient(circle, var(--v2-border-border-base) 1px, transparent 1px);
@@ -441,18 +442,87 @@
   color: var(--v2-text-text-faint);
 }
 
-.automation-flow {
+/* Complete process diagram: trigger -> start -> validate -> decision -> action -> complete,
+   with the No branch dropping to Pause, then rerunning back up into Validate. */
+.automation-process-flow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr);
-  align-items: stretch;
-  padding: 26px 28px 6px;
+  grid-template-columns: 1fr 28px 1fr 28px 1fr 28px 1.15fr 28px 1fr 28px 1fr;
+  padding: 30px 28px 34px;
 }
 
-.automation-flow-node {
-  display: flex;
+.pcell {
   min-width: 0;
+}
+
+.pc-trigger {
+  grid-column: 1;
+  grid-row: 1;
+}
+.pc-conn {
+  grid-row: 1;
+}
+.pc-conn-1 {
+  grid-column: 2;
+}
+.pc-run {
+  grid-column: 3;
+  grid-row: 1;
+}
+.pc-conn-2 {
+  grid-column: 4;
+}
+.pc-validate {
+  grid-column: 5;
+  grid-row: 1;
+}
+.pc-conn-3 {
+  grid-column: 6;
+}
+.pc-decision {
+  grid-column: 7;
+  grid-row: 1;
+}
+.pc-conn-yes {
+  grid-column: 8;
+}
+.pc-action {
+  grid-column: 9;
+  grid-row: 1;
+}
+.pc-conn-4 {
+  grid-column: 10;
+}
+.pc-complete {
+  grid-column: 11;
+  grid-row: 1;
+}
+.pc-upstub {
+  grid-column: 5;
+  grid-row: 2;
+}
+.pc-dropstub {
+  grid-column: 7;
+  grid-row: 2;
+}
+.pc-rerun {
+  grid-column: 5;
+  grid-row: 3;
+}
+.pc-loopconn {
+  grid-column: 6;
+  grid-row: 3;
+}
+.pc-pause {
+  grid-column: 7;
+  grid-row: 3;
+}
+
+.process-node {
+  display: flex;
+  height: 100%;
+  min-height: 118px;
   flex-direction: column;
-  gap: 8px;
+  gap: 9px;
   border-radius: 12px;
   background: var(--v2-background-bg-base);
   box-shadow:
@@ -461,7 +531,13 @@
   padding: 16px;
 }
 
-.automation-flow-node-head {
+.process-node[data-tone="danger"] {
+  box-shadow:
+    var(--v2-elevation-raised),
+    inset 0 0 0 0.5px var(--v2-state-border-danger);
+}
+
+.process-node-head {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -473,29 +549,83 @@
   color: var(--v2-text-text-faint);
 }
 
-.automation-flow-node-icon {
+.process-node-icon {
   display: inline-flex;
-  shrink: 0;
+  flex: none;
   align-items: center;
   justify-content: center;
   color: var(--v2-icon-icon-muted);
 }
 
-.automation-flow-node-body {
+.process-node[data-tone="danger"] .process-node-icon {
+  color: var(--v2-state-fg-danger);
+}
+
+.process-node[data-tone="success"] .process-node-icon {
+  color: var(--v2-state-fg-success);
+}
+
+.process-node-body {
   font-size: 13px;
   line-height: var(--line-height-base);
   color: var(--v2-text-text-base);
   overflow-wrap: anywhere;
 }
 
-.automation-flow-connector {
+.process-pause-bars {
+  position: relative;
+  width: 14px;
+  height: 14px;
+}
+
+.process-pause-bars::before,
+.process-pause-bars::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  width: 3.5px;
+  height: 12px;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+.process-pause-bars::before {
+  left: 3px;
+}
+.process-pause-bars::after {
+  right: 3px;
+}
+
+.pc-decision {
+  display: flex;
+}
+
+.process-decision {
+  display: flex;
+  flex: 1;
+  min-height: 118px;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 30px;
+  background: var(--v2-background-bg-layer-02);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  color: var(--v2-text-text-base);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: var(--line-height-compact);
+  text-align: center;
+  filter: drop-shadow(0 1px 2px var(--v2-alpha-dark-8));
+}
+
+.process-connector {
   position: relative;
   display: flex;
+  height: 100%;
   align-items: center;
   justify-content: center;
 }
 
-.automation-flow-line {
+.process-line {
   position: absolute;
   inset-inline: 0;
   top: 50%;
@@ -504,7 +634,7 @@
   background: var(--v2-border-border-strong);
 }
 
-.automation-flow-pulse {
+.process-pulse {
   position: absolute;
   top: 50%;
   left: 0;
@@ -515,11 +645,15 @@
   transform: translateY(-50%);
 }
 
-.automation-flow-connector[data-live] .automation-flow-pulse {
-  animation: automation-flow-pulse 1.8s ease-in-out infinite;
+.automation-process-flow[data-live] .process-pulse {
+  animation: automation-process-pulse 1.8s ease-in-out infinite;
 }
 
-@keyframes automation-flow-pulse {
+.pc-loopconn .process-pulse {
+  display: none;
+}
+
+@keyframes automation-process-pulse {
   0% {
     left: 0;
     opacity: 0;
@@ -539,10 +673,11 @@
   }
 }
 
-.automation-flow-arrow-badge {
+.process-arrow-badge {
   position: relative;
   display: inline-flex;
   size: 24px;
+  flex: none;
   align-items: center;
   justify-content: center;
   border-radius: 999px;
@@ -553,16 +688,63 @@
   color: var(--v2-icon-icon-muted);
 }
 
-[dir="rtl"] .automation-flow-arrow-badge > svg {
+[dir="rtl"] .process-arrow-badge > svg {
   transform: scaleX(-1);
 }
 
-.automation-flow-meta {
-  padding: 8px 16px 18px;
-  font-size: 12px;
+.process-branch-label {
+  position: absolute;
+  top: calc(50% - 24px);
+  left: 50%;
+  z-index: 1;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--v2-background-bg-base);
+  box-shadow: inset 0 0 0 0.5px var(--v2-border-border-muted);
+  color: var(--v2-text-text-muted);
+  font-size: 11px;
+  font-weight: 600;
   line-height: var(--line-height-compact);
-  color: var(--v2-text-text-faint);
-  text-align: center;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.pc-upstub,
+.pc-dropstub {
+  position: relative;
+  height: 46px;
+}
+
+.process-stub-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: var(--v2-border-border-strong);
+}
+
+.process-arrow-up {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.pc-dropstub .process-branch-label {
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.automation-code-view {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.automation-code-view .automation-code-file {
+  max-height: 560px;
 }
 
 /* Code window chrome: filename header over the main UI's file view. */
@@ -697,16 +879,70 @@
     width: auto;
   }
 
-  .automation-flow {
+  .automation-process-flow {
     grid-template-columns: minmax(0, 1fr);
-    padding: 20px 16px 4px;
+    padding: 20px 16px 24px;
   }
 
-  .automation-flow-connector {
-    height: 40px;
+  .automation-process-flow > * {
+    grid-column: 1 !important;
+    grid-row: auto !important;
   }
 
-  .automation-flow-line {
+  .pc-trigger {
+    order: 1;
+  }
+  .pc-conn-1 {
+    order: 2;
+  }
+  .pc-run {
+    order: 3;
+  }
+  .pc-conn-2 {
+    order: 4;
+  }
+  .pc-validate {
+    order: 5;
+  }
+  .pc-conn-3 {
+    order: 6;
+  }
+  .pc-decision {
+    order: 7;
+  }
+  .pc-dropstub {
+    order: 8;
+  }
+  .pc-conn-yes {
+    order: 9;
+  }
+  .pc-action {
+    order: 10;
+  }
+  .pc-conn-4 {
+    order: 11;
+  }
+  .pc-complete {
+    order: 12;
+  }
+  .pc-pause {
+    order: 13;
+  }
+  .pc-loopconn {
+    order: 14;
+  }
+  .pc-rerun {
+    order: 15;
+  }
+  .pc-upstub {
+    display: none;
+  }
+
+  .process-connector {
+    height: 36px;
+  }
+
+  .process-line {
     inset-block: 0;
     inset-inline: auto;
     left: 50%;
@@ -715,16 +951,34 @@
     transform: translateX(-50%);
   }
 
-  .automation-flow-pulse {
+  .process-pulse {
     display: none;
   }
 
-  .automation-flow-arrow-badge > svg {
+  .process-arrow-badge > svg {
     transform: rotate(90deg);
   }
 
-  [dir="rtl"] .automation-flow-arrow-badge > svg {
-    transform: rotate(90deg) scaleX(-1);
+  .pc-loopconn .process-arrow-badge > svg {
+    transform: rotate(-90deg);
+  }
+
+  .process-branch-label {
+    top: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  .pc-decision {
+    justify-content: center;
+  }
+
+  .process-decision {
+    width: min(100%, 230px);
+    flex: none;
+  }
+
+  .process-node {
+    min-height: 0;
   }
 }
 
@@ -734,7 +988,7 @@
     transition: none;
   }
 
-  .automation-flow-pulse {
+  .process-pulse {
     display: none;
   }
 }
@@ -744,6 +998,6 @@
   transition: none;
 }
 
-:root[data-motion="reduce"] .automation-flow-pulse {
+:root[data-motion="reduce"] .process-pulse {
   display: none;
 }
