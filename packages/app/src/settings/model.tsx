@@ -182,7 +182,7 @@ const appearanceSchema = Persistence.struct({
   mono: Schema.String,
   sans: Schema.String,
   terminal: Schema.String,
-  // "inbox" is experimental: the vertical layout with a server-wide session inbox in place of tabs.
+  // Retained for stored-settings compatibility; Wynsa always reads side tabs (vertical).
   tabLayout: Schema.Literals(["horizontal", "vertical", "inbox"]),
   // Prototype (local/dev desktop builds): tabs at `tabLayout`'s position, or one list of every session.
   navigation: Persistence.optional(Schema.Literals(["tabs", "list"])),
@@ -389,7 +389,7 @@ export const defaultSettings: Settings = {
     followUpBehavior: "steer",
     questionSubmitKey: "enter",
   },
-  appearance: { fontSize: 14, mono: "", sans: "", terminal: "", tabLayout: "horizontal", reduceMotion: "system" },
+  appearance: { fontSize: 14, mono: "", sans: "", terminal: "", tabLayout: "vertical", reduceMotion: "system" },
   keybinds: {},
   permissions: { autoApprove: false, autoApproveProjects: {} },
   workspaces: { defaultDestination: "last-used", lastUsed: {} },
@@ -666,24 +666,13 @@ export const { use: useSettings, provider: SettingsProvider } = createSimpleCont
         setTerminalFont(value: string) {
           setStore("appearance", "terminal", value.trim() ? value : "")
         },
-        // The List layout always uses the sidebar, and the prototype has no Inbox, so both read as side tabs.
-        tabLayout: createMemo((): TabLayout => {
-          const stored = store.appearance?.tabLayout ?? defaultSettings.appearance.tabLayout
-          const prototype = sidebarOrganize() === "consolidated"
-
-          // New navigation places itself: Tabs at the top use the titlebar row, everything else the sidebar.
-          if (newNavigation()) {
-            return navigation().mode === "tabs" && navigation().tabPosition === "top" ? "horizontal" : "vertical"
-          }
-
-          if (prototype && (store.appearance?.navigation === "list" || stored === "inbox")) return "vertical"
-
-          return stored
-        }),
-        /** Where tabs go when the prototype's Tabs layout is chosen, whatever the List layout forces meanwhile. */
-        tabPosition: createMemo(() => (store.appearance?.tabLayout === "horizontal" ? "horizontal" : "vertical")),
-        setTabLayout(value: TabLayout) {
-          setStore("appearance", "tabLayout", value)
+        // Wynsa fixes side tabs permanently: stored horizontal/inbox values and every
+        // navigation variant read as vertical, with no setting left to change them.
+        tabLayout: createMemo((): TabLayout => "vertical"),
+        /** Side tabs are permanent, so the position is always vertical. */
+        tabPosition: createMemo(() => "vertical" as const),
+        setTabLayout(_value: TabLayout) {
+          setStore("appearance", "tabLayout", "vertical")
         },
         /** The navigation prototype (Experimental → Consolidated): pinned sessions and groups, and Tabs or List. */
         navigationPrototype: createMemo(() => sidebarOrganize() === "consolidated"),

@@ -427,6 +427,22 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
               </Show>
             )
 
+            // Settings lives in the sidebar permanently (with Home and Automations) in Wynsa's side-tabs layout.
+            const settingsNavButton = () => {
+              const show = useSettingsCommand()
+
+              return (
+                <SidebarAction
+                  action="sidebar-settings"
+                  icon="settings-gear"
+                  label={language.t("sidebar.settings")}
+                  keybind={command.keybindParts("settings.open")}
+                  current={layout.route().type === "settings"}
+                  onClick={show}
+                />
+              )
+            }
+
             const searchButton = (vertical = false) => (
               <Show
                 when={vertical}
@@ -1046,15 +1062,14 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                                             <>
                                               {searchButton(true)}
                                               {automationsButton(true)}
-                                              <Show when={projectNavigation()} fallback={newSessionButton()}>
-                                                {settingsButton()}
-                                              </Show>
+                                              {projectNavigation() ? settingsButton() : newSessionButton()}
+                                              {settingsNavButton()}
                                             </>
                                           }
                                         >
                                           {homeButton(true)}
                                           {automationsButton(true)}
-                                          {settingsButton()}
+                                          {settingsNavButton()}
                                         </Show>
                                       </div>
                                       <Show
@@ -1079,7 +1094,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                                                 <>
                                                   {homeButton(true)}
                                                   {automationsButton(true)}
-                                                  {settingsButton()}
+                                                  {settingsNavButton()}
                                                 </>
                                               }
                                             />
