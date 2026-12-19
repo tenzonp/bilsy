@@ -359,6 +359,7 @@ export function AutomationInspector(props: {
     const isGithub = action.type === "prompt" && /\bgithub\b|\bgh\s|pull request/i.test(action.prompt)
 
     return {
+      storageKey: props.entry.key,
       nodes: [
         {
           id: "trigger",
@@ -446,14 +447,29 @@ export function AutomationInspector(props: {
         },
       ],
       edges: [
-        { id: "e-trigger-run", source: "trigger", target: "run", sourceHandle: "right", targetHandle: "left" },
-        { id: "e-run-validate", source: "run", target: "validate", sourceHandle: "right", targetHandle: "left" },
+        {
+          id: "e-trigger-run",
+          source: "trigger",
+          target: "run",
+          sourceHandle: "right",
+          targetHandle: "left",
+          animated: true,
+        },
+        {
+          id: "e-run-validate",
+          source: "run",
+          target: "validate",
+          sourceHandle: "right",
+          targetHandle: "left",
+          animated: true,
+        },
         {
           id: "e-validate-decision",
           source: "validate",
           target: "decision",
           sourceHandle: "right",
           targetHandle: "left",
+          animated: true,
         },
         {
           id: "e-decision-action",
@@ -463,7 +479,14 @@ export function AutomationInspector(props: {
           label: t("automations.process.yes"),
           animated: true,
         },
-        { id: "e-action-complete", source: "action", target: "complete", sourceHandle: "right", targetHandle: "left" },
+        {
+          id: "e-action-complete",
+          source: "action",
+          target: "complete",
+          sourceHandle: "right",
+          targetHandle: "left",
+          animated: true,
+        },
         {
           id: "e-decision-pause",
           source: "decision",
@@ -471,8 +494,16 @@ export function AutomationInspector(props: {
           sourceHandle: "bottom",
           targetHandle: "top",
           label: t("automations.process.no"),
+          animated: true,
         },
-        { id: "e-pause-rerun", source: "pause", target: "rerun", sourceHandle: "left", targetHandle: "right" },
+        {
+          id: "e-pause-rerun",
+          source: "pause",
+          target: "rerun",
+          sourceHandle: "left",
+          targetHandle: "right",
+          animated: true,
+        },
         {
           id: "e-rerun-validate",
           source: "rerun",

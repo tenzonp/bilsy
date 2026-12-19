@@ -1,6 +1,9 @@
 import { createElement as h, useMemo } from "react"
 import { createRoot, type Root } from "react-dom/client"
-import { GrafloriaFlow, type EdgeSpec, type NodeProps, type NodeSpec } from "@grafloria/react"
+import { GrafloriaFlow, type EdgeSpec, type NodeProps, type NodeSpec, type DiagramInstance } from "@grafloria/react"
+import type { NodeModel } from "@grafloria/engine"
+import { Schema } from "effect"
+import { Option } from "effect"
 
 export type FlowIconKind =
   | "calendar"
@@ -41,6 +44,77 @@ export type FlowEdgeInput = {
 export type FlowData = {
   nodes: readonly FlowNodeInput[]
   edges: readonly FlowEdgeInput[]
+  /** Stable per-automation key: dragged node positions persist under it across visits. */
+  storageKey: string
+}
+
+type SavedPositions = Record<string, { x: number; y: number }>
+
+type SavedViewport = { x: number; y: number; zoom: number }
+
+type SavedFlow = { positions: SavedPositions; viewport?: SavedViewport }
+
+const FLOW_STORAGE_PREFIX = "wynsa-automation-flow:"
+
+const PositionSchema = Schema.Struct({
+  x: Schema.Number.check(Schema.isFinite()),
+  y: Schema.Number.check(Schema.isFinite()),
+})
+
+const SavedPositionsSchema = Schema.Record(Schema.String, PositionSchema)
+
+const SavedViewportSchema = Schema.Struct({
+  x: Schema.Number.check(Schema.isFinite()),
+  y: Schema.Number.check(Schema.isFinite()),
+  zoom: Schema.Number.check(Schema.isFinite()),
+})
+
+const SavedFlowSchema = Schema.Struct({
+  positions: SavedPositionsSchema,
+  viewport: Schema.optional(SavedViewportSchema),
+})
+
+const decodeSavedFlow = Schema.decodeUnknownOption(Schema.fromJsonString(SavedFlowSchema))
+
+const decodeSavedPositions = Schema.decodeUnknownOption(Schema.fromJsonString(SavedPositionsSchema))
+
+function readStorage(key: string): string | null {
+  try {
+    return localStorage.getItem(`${FLOW_STORAGE_PREFIX}${key}`)
+  } catch {
+    return null
+  }
+}
+
+/** Reads saved layout for one automation (positions + camera). Corrupt storage falls back to defaults. */
+function loadFlow(key: string): SavedFlow {
+  const raw = Option.fromNullishOr(readStorage(key))
+
+  if (Option.isNone(raw)) return { positions: {} }
+
+  const flow = decodeSavedFlow(raw.value)
+
+  if (Option.isSome(flow)) return flow.value
+
+  const positions = decodeSavedPositions(raw.value)
+
+  if (Option.isSome(positions)) return { positions: positions.value }
+
+  return { positions: {} }
+}
+
+function savePositions(key: string, nodes: readonly NodeModel[], viewport?: SavedViewport) {
+  const positions: SavedPositions = {}
+
+  for (const node of nodes) positions[node.id] = { x: node.position.x, y: node.position.y }
+
+  const saved: SavedFlow = viewport ? { positions, viewport } : { positions }
+
+  try {
+    localStorage.setItem(`${FLOW_STORAGE_PREFIX}${key}`, JSON.stringify(saved))
+  } catch {
+    // Storage full or blocked: the layout just lives for this visit.
+  }
 }
 
 function FlowIcon(props: { kind: FlowIconKind }) {
@@ -136,12 +210,12 @@ function DecisionNode(props: NodeProps<FlowNodeInput>) {
 
 const nodeTypes = { automation: ProcessNode, decision: DecisionNode }
 
-function toNodes(data: FlowData): NodeSpec[] {
+function toNodes(data: FlowData, saved: SavedPositions): NodeSpec[] {
   return data.nodes.map((node) => ({
     id: node.id,
     type: node.kind === "decision" ? "decision" : "automation",
     custom: true,
-    position: { x: node.x, y: node.y },
+    position: saved[node.id] ?? { x: node.x, y: node.y },
     size: { width: node.width ?? 200, height: node.kind === "decision" ? 150 : 104 },
     data: { ...node },
   }))
@@ -153,7 +227,10 @@ function toEdges(data: FlowData): EdgeSpec[] {
       id: edge.id,
       source: edge.source,
       target: edge.target,
-      type: edge.source === "rerun" ? "bezier" : "orthogonal",
+      type: "smooth",
+      connector: "bezier",
+      router: "straight",
+      metadata: { connectionPoint: "port-facing" },
     }
 
     if (edge.sourceHandle) mapped.sourceHandle = edge.sourceHandle
@@ -172,19 +249,41 @@ function toEdges(data: FlowData): EdgeSpec[] {
       }
     }
 
-    if (edge.animated) mapped.style = { className: "automation-edge-animated", strokeDasharray: "6 6" }
+    mapped.style = { spline: "catmull-rom" }
+
+    if (edge.animated)
+      mapped.style = { spline: "catmull-rom", className: "automation-edge-animated", strokeDasharray: "6 6" }
 
     return mapped
   })
 }
 
 function Flow(props: { data: FlowData }) {
-  const nodes = useMemo(() => toNodes(props.data), [props.data])
+  const saved = useMemo(() => loadFlow(props.data.storageKey), [props.data.storageKey])
+  const nodes = useMemo(() => toNodes(props.data, saved.positions), [props.data, saved.positions])
   const edges = useMemo(() => toEdges(props.data), [props.data])
 
   return h(GrafloriaFlow, {
     nodes,
     edges,
+    onNodesChange: (models: NodeModel[]) => savePositions(props.data.storageKey, models),
+    onInit: (instance: DiagramInstance) => {
+      const restored = saved.viewport
+
+      if (!restored) return
+
+      const rect = instance.viewport.getViewport()
+      instance.viewport.setViewport({ x: restored.x, y: restored.y, width: rect.width, height: rect.height })
+      instance.viewport.setZoom(restored.zoom)
+
+      instance.on("viewport:change", () => {
+        const view = instance.viewport.getViewport()
+        const zoom = instance.viewport.getZoom()
+        const models: NodeModel[] = Array.from(instance.getModel().nodes.values())
+
+        savePositions(props.data.storageKey, models, { x: view.x, y: view.y, zoom })
+      })
+    },
     nodeTypes,
     fitView: true,
     highlighterConfig: true,
